@@ -38,7 +38,7 @@
       -webkit-font-smoothing: antialiased;
     }
     .container {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
       padding: 20px 16px 48px;
     }
@@ -56,12 +56,13 @@
       letter-spacing: 0.01em;
     }
     .subtitle {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: var(--muted);
       margin-top: 2px;
     }
     .controls {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
@@ -82,6 +83,25 @@
       border-color: var(--accent);
       font-weight: 600;
     }
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .mode-switch button {
+      border: none;
+      background: transparent;
+      padding: 6px 13px;
+      font-size: 0.82rem;
+    }
+    .mode-switch button.active {
+      background: var(--accent);
+      color: #0b1020;
+      font-weight: 600;
+    }
     .banner {
       background: rgba(56, 189, 248, 0.12);
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -91,11 +111,28 @@
       margin-bottom: 16px;
       display: none;
     }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin: 22px 0 10px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 650;
+    }
+    .section-head span {
+      font-size: 0.79rem;
+      color: var(--muted);
+    }
     .grid-4 {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .grid-2 {
       display: grid;
@@ -103,43 +140,68 @@
       gap: 12px;
       margin-bottom: 16px;
     }
-    @media (max-width: 960px) {
+    @media (max-width: 980px) {
       .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .grid-2 { grid-template-columns: 1fr; }
     }
-    @media (max-width: 520px) {
+    @media (max-width: 540px) {
       .grid-4 { grid-template-columns: 1fr; }
     }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 15px 16px;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
     }
     .card-label {
       font-size: 0.8rem;
       color: var(--muted);
-      margin-bottom: 6px;
     }
     .kpi-val {
-      font-size: 1.65rem;
+      font-size: 1.5rem;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
     .kpi-sub {
-      font-size: 0.84rem;
+      font-size: 0.79rem;
       color: var(--muted);
       margin-top: 4px;
+    }
+    .kpi-hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 4px;
+      opacity: 0.88;
     }
     .up { color: var(--up); }
     .down { color: var(--down); }
     .badge {
       display: inline-block;
-      padding: 3px 10px;
+      padding: 2px 9px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       font-weight: 600;
       color: #0b1020;
+      white-space: nowrap;
+    }
+    .badge-lg {
+      padding: 3px 10px;
+      font-size: 0.78rem;
+    }
+    .mode-compare {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
     }
     .chart-header {
       display: flex;
@@ -157,7 +219,6 @@
       width: 100%;
       height: 410px;
     }
-    /* 位階刻度條 */
     .gauge-wrap {
       margin: 14px 0 18px;
     }
@@ -189,7 +250,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
     }
     th, td {
       padding: 8px 6px;
@@ -235,7 +296,7 @@
       overflow-x: auto;
     }
     footer {
-      margin-top: 22px;
+      margin-top: 24px;
       font-size: 0.78rem;
       color: var(--muted);
       text-align: center;
@@ -250,12 +311,16 @@
         <div class="subtitle" id="updatedMeta">載入中...</div>
       </div>
       <div class="controls">
+        <div class="mode-switch" role="group" aria-label="回歸基準模式">
+          <button class="mode-btn active" data-mode="ai_era" type="button">2022/11 起算（預設）</button>
+          <button class="mode-btn" data-mode="rolling_10y" type="button">近 10 年滾動（保守）</button>
+        </div>
         <button id="themeToggle" type="button">切換淺色</button>
       </div>
     </header>
 
     <div class="banner" id="sampleBanner">
-      目前顯示的是初始範本數據（2026-12-24）。請至 GitHub 倉庫的 <strong>Actions</strong> 頁籤手動執行一次「每日更新 00631L 對數回歸數據」，系統即會抓取完整還原日線並精確重算 OLS 迴歸曲線。
+      目前顯示的是初始範本數據。請至 GitHub 倉庫的 <strong>Actions</strong> 頁籤手動執行一次「每日更新 00631L 對數回歸數據」，系統即會抓取完整還原日線、近 10 年滾動軌道、籌碼情緒與中長線總經指標。
     </div>
 
     <section class="grid-4">
@@ -265,13 +330,13 @@
         <div class="kpi-sub" id="kpiChange">--</div>
       </div>
       <div class="card">
-        <div class="card-label">動態核心趨勢線 Trend</div>
+        <div class="card-label" id="kpiTrendLabel">動態核心趨勢線 Trend</div>
         <div class="kpi-val" id="kpiTrend">--</div>
         <div class="kpi-sub" id="kpiTrendDist">--</div>
       </div>
       <div class="card">
         <div class="card-label">目前所在位階</div>
-        <div style="margin: 4px 0;"><span class="badge" id="kpiZoneBadge">--</span></div>
+        <div style="margin: 4px 0;"><span class="badge badge-lg" id="kpiZoneBadge">--</span></div>
         <div class="kpi-sub" id="kpiZoneLabel">--</div>
       </div>
       <div class="card">
@@ -283,7 +348,10 @@
 
     <section class="card" style="margin-bottom: 16px;">
       <div class="chart-header">
-        <div class="chart-title">還原日線與 5 軌道對數線性回歸通道</div>
+        <div>
+          <div class="chart-title" id="chartTitle">還原日線與 5 軌道對數線性回歸通道</div>
+          <div class="mode-compare" id="modeCompare">載入雙模式對照中...</div>
+        </div>
         <div class="controls">
           <button class="range-btn" data-range="125">6個月</button>
           <button class="range-btn" data-range="250">1年</button>
@@ -326,7 +394,7 @@
 
       <div class="card">
         <div class="chart-title">個人現股部位試算</div>
-        <div class="subtitle">資料僅保存在你的瀏覽器本機，不會上傳至任何伺服器。</div>
+        <div class="subtitle">隨上方回歸模式同步切換目標價位；資料僅保存在你的瀏覽器本機。</div>
         <div class="sim-grid">
           <div>
             <label for="simShares">持有張數（張）</label>
@@ -341,10 +409,14 @@
       </div>
     </section>
 
-    <section class="grid-4" id="macroCards"></section>
+    <div class="section-head">
+      <h2>市場情緒、籌碼與關鍵指標（經驗值位階）</h2>
+      <span>每張卡片右側徽章皆依歷史經驗區間自動判讀；外部資料源暫時無法連線時自動顯示待更新，不影響主圖。</span>
+    </div>
+    <section class="grid-4" id="signalCards"></section>
 
-    <section class="card">
-      <div class="chart-title" style="margin-bottom: 10px;">近期交易日明細</div>
+    <section class="card" style="margin-top: 16px;">
+      <div class="chart-title" style="margin-bottom: 10px;" id="recentTitle">近期交易日明細</div>
       <div class="table-scroll">
         <table>
           <thead>
@@ -363,27 +435,49 @@
       </div>
     </section>
 
-    <footer>
-      起算基準日：2022-11-30（x = 0）｜資料來源：Yahoo Finance 還原日線（每日台灣時間 14:35 透過 GitHub Actions 自動更新）｜本頁面僅供數據紀錄與模型觀察，不構成投資建議。
+    <div class="section-head">
+      <h2>中長線總經參考（自動更新）</h2>
+      <span>每週～每月變動之總經基準，來源：FRED（免金鑰公開資料）、國發會與 AAII。</span>
+    </div>
+    <section class="grid-4" id="macroCards"></section>
+
+    <footer id="footerMeta">
+      預設基準：2022-11-30 起算｜保守基準：最新交易日前推 10 年滾動｜資料每日台灣時間 14:35 透過 GitHub Actions 自動更新｜本頁面僅供數據紀錄與模型觀察，不構成投資建議。
     </footer>
   </div>
 
   <script>
-    const fmt = (n, d = 2) => (n === null || n === undefined || Number.isNaN(n)) ? '--' : Number(n).toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d });
-    const fmtPct = (n) => (n === null || n === undefined) ? '--' : `${n > 0 ? '+' : ''}${fmt(n, 2)}%`;
+    const fmt = (n, d = 2) => (n === null || n === undefined || Number.isNaN(Number(n))) ? '--' : Number(n).toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtPct = (n, d = 2) => (n === null || n === undefined || Number.isNaN(Number(n))) ? '--' : `${Number(n) > 0 ? '+' : ''}${fmt(n, d)}%`;
 
     let chart = null;
-    let rawHistory = [];
     let latestData = null;
+    const historyCache = { ai_era: [], rolling_10y: [] };
+    let currentMode = 'ai_era';
     let isLogScale = true;
     let currentRange = 'all';
 
+    function getActiveRegression() {
+      if (!latestData) return null;
+      if (latestData.regressions && latestData.regressions[currentMode]) {
+        return latestData.regressions[currentMode];
+      }
+      return latestData.regression;
+    }
+
+    function renderBadge(regime) {
+      if (!regime || !regime.label) return '';
+      const bg = regime.color || '#64748b';
+      return `<span class="badge" style="background:${bg};">${regime.label}</span>`;
+    }
+
     function renderChart() {
-      if (!chart || !rawHistory.length) return;
-      let sliced = rawHistory;
+      const hist = historyCache[currentMode] || [];
+      if (!chart || !hist.length) return;
+      let sliced = hist;
       if (currentRange !== 'all') {
         const count = Number(currentRange);
-        sliced = rawHistory.slice(-count);
+        sliced = hist.slice(-count);
       }
 
       const dates = sliced.map(d => d.date);
@@ -433,14 +527,15 @@
     }
 
     function updateSimulator() {
-      if (!latestData) return;
+      const r = getActiveRegression();
+      if (!latestData || !r) return;
       const sharesLots = Math.max(0, Number(document.getElementById('simShares').value) || 0);
       const avgCost = Math.max(0, Number(document.getElementById('simCost').value) || 0);
       localStorage.setItem('sim_00631l_shares', sharesLots);
       localStorage.setItem('sim_00631l_cost', avgCost);
 
       const close = latestData.quote.close;
-      const bands = latestData.regression.bands;
+      const bands = r.bands;
       const units = sharesLots * 1000;
       const marketVal = units * close;
       const costVal = units * avgCost;
@@ -454,31 +549,214 @@
       document.getElementById('simOutput').innerHTML = `
         <div>目前市值：<strong>${fmt(marketVal, 0)} 元</strong>（未實現損益：<span class="${pnl >= 0 ? 'up' : 'down'}"><strong>${pnl >= 0 ? '+' : ''}${fmt(pnl, 0)} 元 / ${fmtPct(pnlPct)}</strong></span>）</div>
         <div style="margin-top:6px;color:var(--muted);">
+          基準模式：<strong>${currentMode === 'rolling_10y' ? '近 10 年滾動（保守）' : '2022/11 起算（AI 週期）'}</strong><br/>
           若回歸 <strong>Lower 2 (${fmt(bands.lower2)})</strong>：${fmt(l2Val, 0)} 元<br/>
-          若回歸 <strong>Trend (${fmt(bands.trend)})</strong>：${fmt(trendVal, 0)} 元（較目前 ${fmtPct(latestData.regression.distances_pct.trend * -1)}）<br/>
+          若回歸 <strong>Trend (${fmt(bands.trend)})</strong>：${fmt(trendVal, 0)} 元（較目前 ${fmtPct((bands.trend / close - 1) * 100)}）<br/>
           若達 <strong>Upper 1 (${fmt(bands.upper1)})</strong>：${fmt(u1Val, 0)} 元
         </div>
       `;
     }
 
-    function renderAll(latest, history) {
-      latestData = latest;
-      rawHistory = history;
+    function renderSignalCards(indicators) {
+      const ind = indicators || {};
+      const specs = [
+        {
+          key: 'vix',
+          title: 'VIX 恐慌指數 (^VIX)',
+          formatVal: (x) => fmt(x.close, 2),
+          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)}) ｜ ${x.date}`,
+          hintDefault: '經驗值：<15 樂觀 / 20–30 警戒 / >40 極端買點',
+        },
+        {
+          key: 'etf_ma60_dev',
+          title: '00631L 季線乖離率 (60MA)',
+          formatVal: (x) => fmtPct(x.close, 2),
+          formatSub: (x) => `季線 ${fmt(x.ma60, 2)} 元 ｜ ${x.date}`,
+          hintDefault: '經驗值：<-30% 極端恐慌 / >+25% 過熱',
+        },
+        {
+          key: 'tsmc_adr_premium',
+          title: '台積電 ADR 溢價率 (TSM)',
+          formatVal: (x) => fmtPct(x.close, 2),
+          formatSub: (x) => `ADR 折台 ${fmt(x.adr_twd, 0)} vs 現貨 ${fmt(x.tw_close, 0)} ｜ ${x.date}`,
+          hintDefault: '經驗值：5–15% 正常 / >15% 留意套利鈍化',
+        },
+        {
+          key: 'sox',
+          title: '費城半導體指數 (^SOX)',
+          formatVal: (x) => fmt(x.close, 2),
+          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)}) ｜ 季線乖離 ${fmtPct(x.ma60_dev_pct)}`,
+          hintDefault: '隔日台積電與加權開盤風向球',
+        },
+        {
+          key: 'tnx',
+          title: '10 年期美債殖利率 (^TNX)',
+          formatVal: (x) => `${fmt(x.close, 2)}%`,
+          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)}) ｜ ${x.date}`,
+          hintDefault: '經驗值：<3.5% 友善 / >4.5% 估值壓力',
+        },
+        {
+          key: 'taiex',
+          title: '加權指數與爆量 (^TWII)',
+          formatVal: (x) => fmt(x.close, 0),
+          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 0)} 點 (${fmtPct(x.change_pct)}) ｜ 量比 ${x.vol_ratio_20d ? `${x.vol_ratio_20d}x` : '--'}`,
+          hintDefault: '單日跌≥1000點或量比≥1.5x 亮燈',
+        },
+        {
+          key: 'taiex_kd',
+          title: '大盤日 / 月 KD(9,3,3)',
+          formatVal: (x) => `K ${fmt(x.daily_k, 1)}`,
+          formatSub: (x) => `日D ${fmt(x.daily_d, 1)} ｜ 月K ${fmt(x.monthly_k, 1)} / 月D ${fmt(x.monthly_d, 1)}`,
+          hintDefault: '經驗值：K<20 超賣 / K>80 高檔',
+        },
+        {
+          key: 'tw_futures_oi',
+          title: '外資台指期淨未平倉',
+          formatVal: (x) => `${fmt(x.close, 0)} 口`,
+          formatSub: (x) => `來源：${x.source || '期交所'} ｜ ${x.date}`,
+          hintDefault: '經驗值：<-6萬口高壓 / <-8萬口極端空單牆',
+        },
+        {
+          key: 'tw_inst_spot',
+          title: '三大法人現貨買賣超',
+          formatVal: (x) => `${x.close >= 0 ? '+' : ''}${fmt(x.close, 1)} 億`,
+          formatSub: (x) => `外資 ${x.foreign_net_b !== null && x.foreign_net_b !== undefined ? `${x.foreign_net_b >= 0 ? '+' : ''}${fmt(x.foreign_net_b, 1)} 億` : '--'} ｜ ${x.date}`,
+          hintDefault: '配合台指期淨空單判斷是否期現對鎖',
+        },
+        {
+          key: 'margin',
+          title: '上市融資餘額 / 維持率',
+          formatVal: (x) => x.maintenance_ratio ? `${fmt(x.maintenance_ratio, 1)}%` : `${fmt(x.close, 0)} 億`,
+          formatSub: (x) => `餘額 ${fmt(x.close, 0)} 億（${x.change !== null && x.change !== undefined ? `${x.change >= 0 ? '+' : ''}${fmt(x.change, 1)} 億` : '--'}）｜ ${x.date}`,
+          hintDefault: '維持率經驗值：<140% 警戒 / <130% 清洗',
+        },
+        {
+          key: 'cnn_fg',
+          title: 'CNN 恐慌貪婪指數',
+          formatVal: (x) => fmt(x.close, 1),
+          formatSub: (x) => `${x.change !== null && x.change !== undefined ? `較昨 ${x.change >= 0 ? '+' : ''}${fmt(x.change, 1)}` : (x.rating || '')} ｜ ${x.date}`,
+          hintDefault: '經驗值：<25 極度恐慌 / >75 極度貪婪',
+        },
+        {
+          key: 'usdtwd',
+          title: '美元兌台幣 (USD/TWD)',
+          formatVal: (x) => fmt(x.close, 3),
+          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 3)} (${fmtPct(x.change_pct)}) ｜ ${x.date}`,
+          hintDefault: '經驗值：<31 強勢 / >33.5 外流警戒',
+        },
+        {
+          key: 'tsmc',
+          title: '台積電 (2330)',
+          formatVal: (x) => fmt(x.close, 0),
+          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 0)} (${fmtPct(x.change_pct)}) ｜ 季線乖離 ${fmtPct(x.ma60_dev_pct)}`,
+          hintDefault: '00631L 最大權重核心成分股',
+        },
+      ];
 
-      document.getElementById('updatedMeta').textContent = `資料日期：${latest.data_date} ｜ 最後更新：${latest.updated_at} ｜ x = ${latest.regression.x_current}`;
-      if (latest.is_seeded_sample) {
-        document.getElementById('sampleBanner').style.display = 'block';
-      }
+      document.getElementById('signalCards').innerHTML = specs.map((s) => {
+        const item = ind[s.key];
+        if (!item || item.close === null || item.close === undefined) {
+          return `
+            <div class="card">
+              <div class="card-top">
+                <div class="card-label">${s.title}</div>
+                <span class="badge" style="background:#64748b;color:#f8fafc;">待更新</span>
+              </div>
+              <div class="kpi-val">--</div>
+              <div class="kpi-sub">待下次 GitHub Actions 自動抓取</div>
+              <div class="kpi-hint">${s.hintDefault}</div>
+            </div>
+          `;
+        }
+        const hint = (item.regime && item.regime.hint) ? item.regime.hint : s.hintDefault;
+        return `
+          <div class="card">
+            <div class="card-top">
+              <div class="card-label">${s.title}</div>
+              ${renderBadge(item.regime)}
+            </div>
+            <div class="kpi-val">${s.formatVal(item)}</div>
+            <div class="kpi-sub">${s.formatSub(item)}</div>
+            <div class="kpi-hint">${hint}</div>
+          </div>
+        `;
+      }).join('');
+    }
 
-      const q = latest.quote;
-      const r = latest.regression;
+    function renderMacroCards(macro) {
+      const m = macro || {};
+      const specs = [
+        ['ndc_light', '國發會景氣燈號', (x) => `${x.value} 分`, '藍燈 9–16 / 綠燈 23–31 / 紅燈 38–45'],
+        ['buffett', '巴菲特指數 (美股/GDP)', (x) => `${fmt(x.value, 1)}%`, '經驗值：<130% 合理偏低 / >160% 偏高'],
+        ['us_cpi', '美國 CPI 年增率', (x) => `${fmt(x.value, 2)}%`, '經驗值：≤2.2% 達標 / >4% 通膨壓力'],
+        ['us_core_pce', '美國核心 PCE 年增率', (x) => `${fmt(x.value, 2)}%`, 'Fed 最重視通膨指標（目標 2%）'],
+        ['fed_rate', 'Fed 聯邦基準利率', (x) => `${fmt(x.value, 2)}%`, '觀察升息循環與降息空間'],
+        ['us_m2', '美國 M2 貨幣供給年增', (x) => fmtPct(x.value, 2), '<0% 流動性收縮 / 5–10% 充沛'],
+        ['fed_walcl', 'Fed 資產負債表（縮表）', (x) => `${fmt(x.value, 2)} 兆$`, '週變動負值代表持續縮表 QT'],
+        ['aaii', 'AAII 散戶多空差', (x) => fmtPct(x.value, 1), '<-20% 極度悲觀 / >+25% 極度樂觀'],
+      ];
+
+      document.getElementById('macroCards').innerHTML = specs.map(([key, title, valFn, hintDefault]) => {
+        const item = m[key];
+        if (!item || item.value === null || item.value === undefined) {
+          return `
+            <div class="card">
+              <div class="card-top">
+                <div class="card-label">${title}</div>
+                <span class="badge" style="background:#64748b;color:#f8fafc;">待更新</span>
+              </div>
+              <div class="kpi-val">--</div>
+              <div class="kpi-sub">待下次自動更新抓取</div>
+              <div class="kpi-hint">${hintDefault}</div>
+            </div>
+          `;
+        }
+        const hint = (item.regime && item.regime.hint) ? item.regime.hint : hintDefault;
+        return `
+          <div class="card">
+            <div class="card-top">
+              <div class="card-label">${title}</div>
+              ${renderBadge(item.regime)}
+            </div>
+            <div class="kpi-val">${valFn(item)}</div>
+            <div class="kpi-sub">來源：${item.source || '--'} ｜ ${item.date || '--'}</div>
+            <div class="kpi-hint">${hint}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRegressionView() {
+      if (!latestData) return;
+      const q = latestData.quote;
+      const r = getActiveRegression();
       const b = r.bands;
       const dist = r.distances_pct;
+      const is10y = currentMode === 'rolling_10y';
+
+      document.getElementById('updatedMeta').textContent =
+        `資料日期：${latestData.data_date} ｜ 最後更新：${latestData.updated_at} ｜ 基準起算：${r.base_date} (x = ${r.x_current})`;
+
+      document.getElementById('chartTitle').textContent =
+        is10y ? '還原日線與 5 軌道通道（近 10 年滾動・保守基準）' : '還原日線與 5 軌道通道（2022/11 起算・AI 週期）';
+
+      // 雙模式對照提示
+      const altKey = is10y ? 'ai_era' : 'rolling_10y';
+      const alt = latestData.regressions && latestData.regressions[altKey];
+      if (alt) {
+        const altName = is10y ? '2022/11 起算趨勢線' : '近 10 年滾動保守趨勢線';
+        document.getElementById('modeCompare').innerHTML =
+          `對照基準｜<strong>${altName}</strong>：${fmt(alt.bands.trend)} 元（收盤距該線 ${fmtPct(alt.distances_pct.trend)}，年化 ${fmtPct(alt.annualized_growth_pct)}，R² = ${alt.r_squared !== null ? fmt(alt.r_squared, 4) : '--'}）`;
+      } else {
+        document.getElementById('modeCompare').textContent =
+          '目前僅載入單一基準數據；執行一次 GitHub Actions 後即自動啟用「近 10 年滾動（保守）」完整對照。';
+      }
 
       document.getElementById('kpiClose').textContent = fmt(q.close);
       const chgCls = q.change >= 0 ? 'up' : 'down';
       document.getElementById('kpiChange').innerHTML = `<span class="${chgCls}">${q.change >= 0 ? '+' : ''}${fmt(q.change)} (${fmtPct(q.change_pct)})</span> ｜ 昨收 ${fmt(q.prev_close)}`;
 
+      document.getElementById('kpiTrendLabel').textContent = is10y ? '近 10 年趨勢線 Trend' : '動態核心趨勢線 Trend';
       document.getElementById('kpiTrend').textContent = fmt(b.trend);
       document.getElementById('kpiTrendDist').textContent = `距趨勢線 ${fmtPct(dist.trend)} ｜ 季線乖離 ${q.ma60_dev_pct !== null ? fmtPct(q.ma60_dev_pct) : '--'}`;
 
@@ -490,7 +768,6 @@
       document.getElementById('kpiVol').textContent = `${fmt(q.volume_lots, 0)} 張`;
       document.getElementById('kpiR2').textContent = `年化斜率 ${fmtPct(r.annualized_growth_pct)} ｜ R² = ${r.r_squared !== null ? fmt(r.r_squared, 4) : '待首次更新'}`;
 
-      // 刻度條定位 (Lower 2 -> 0%, Upper 2 -> 100%)
       const pos = Math.max(0, Math.min(100, ((q.close - b.lower2) / (b.upper2 - b.lower2)) * 100));
       document.getElementById('gaugeMarker').style.left = `${pos}%`;
 
@@ -511,30 +788,10 @@
       `).join('');
       document.getElementById('zoneSummary').innerHTML = `<strong>模型解讀：</strong>${r.zone.summary}`;
 
-      // 輔助指標卡
-      const indMeta = [
-        ['taiex', '加權指數 (^TWII)', 2],
-        ['tsmc', '台積電 (2330)', 0],
-        ['usdtwd', '美元兌台幣 (USD/TWD)', 3],
-        ['vix', 'VIX 恐慌指數', 2],
-      ];
-      document.getElementById('macroCards').innerHTML = indMeta.map(([key, title, dec]) => {
-        const item = latest.indicators?.[key];
-        if (!item) {
-          return `<div class="card"><div class="card-label">${title}</div><div class="kpi-val">--</div><div class="kpi-sub">尚無資料</div></div>`;
-        }
-        const cls = item.change >= 0 ? 'up' : 'down';
-        return `
-          <div class="card">
-            <div class="card-label">${title}</div>
-            <div class="kpi-val">${fmt(item.close, dec)}</div>
-            <div class="kpi-sub"><span class="${cls}">${item.change >= 0 ? '+' : ''}${fmt(item.change, dec)} (${fmtPct(item.change_pct)})</span> ｜ ${item.date}</div>
-          </div>
-        `;
-      }).join('');
-
-      // 近期明細
-      document.getElementById('recentTable').innerHTML = (latest.recent_days || []).map(d => `
+      const recent = (r.recent_days && r.recent_days.length) ? r.recent_days : (latestData.recent_days || []);
+      document.getElementById('recentTitle').textContent =
+        is10y ? '近期交易日明細（近 10 年滾動軌道）' : '近期交易日明細（2022/11 起算軌道）';
+      document.getElementById('recentTable').innerHTML = recent.map(d => `
         <tr>
           <td>${d.date}</td>
           <td><strong>${fmt(d.close)}</strong></td>
@@ -550,6 +807,19 @@
       renderChart();
     }
 
+    async function ensureHistoryLoaded(mode) {
+      if (historyCache[mode] && historyCache[mode].length) return;
+      const file = mode === 'rolling_10y' ? 'history_10y.json' : 'history.json';
+      try {
+        const res = await fetch(`./data/${file}?t=${Date.now()}`);
+        if (res.ok) {
+          historyCache[mode] = await res.json();
+        }
+      } catch (_) {
+        historyCache[mode] = [];
+      }
+    }
+
     async function init() {
       chart = echarts.init(document.getElementById('mainChart'));
       window.addEventListener('resize', () => chart.resize());
@@ -560,6 +830,21 @@
       if (savedCost !== null) document.getElementById('simCost').value = savedCost;
       document.getElementById('simShares').addEventListener('input', updateSimulator);
       document.getElementById('simCost').addEventListener('input', updateSimulator);
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const nextMode = btn.dataset.mode;
+          if (nextMode === 'rolling_10y' && !(latestData && latestData.regressions && latestData.regressions.rolling_10y)) {
+            alert('尚未產生「近 10 年滾動」數據，請先到 GitHub Actions 執行一次「每日更新 00631L 對數回歸數據」。');
+            return;
+          }
+          document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentMode = nextMode;
+          await ensureHistoryLoaded(currentMode);
+          renderRegressionView();
+        });
+      });
 
       document.querySelectorAll('.range-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -590,9 +875,14 @@
           fetch(`./data/latest.json?t=${ts}`),
           fetch(`./data/history.json?t=${ts}`),
         ]);
-        const latest = await latestRes.json();
-        const history = await historyRes.json();
-        renderAll(latest, history);
+        latestData = await latestRes.json();
+        historyCache.ai_era = await historyRes.json();
+        if (latestData.is_seeded_sample) {
+          document.getElementById('sampleBanner').style.display = 'block';
+        }
+        renderRegressionView();
+        renderSignalCards(latestData.indicators);
+        renderMacroCards(latestData.macro);
       } catch (err) {
         document.getElementById('updatedMeta').textContent = '無法讀取 JSON 數據，請確認透過 HTTP 伺服器或 GitHub Pages 開啟本頁面。';
       }
