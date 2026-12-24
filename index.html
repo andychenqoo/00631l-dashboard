@@ -410,8 +410,8 @@
     </section>
 
     <div class="section-head">
-      <h2>牛 / 熊指標總指針</h2>
-      <span>彙整所有有效指標卡（不含中性觀望者）之多空票數，判斷整體偏牛或偏熊。</span>
+      <h2>牛 / 熊指標總指針（已去重複）</h2>
+      <span>每個獨立維度僅投 1 票，已排除高度共線與新聞雜訊項目避免重複計票。</span>
     </div>
     <section class="card" id="bullBearCard" style="margin-bottom: 16px;">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
@@ -432,6 +432,7 @@
         <span id="bbLabelBull">牛（偏多/買點）：0</span>
       </div>
       <div id="bbChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+      <div id="bbExcluded" style="font-size:0.72rem;color:var(--muted);margin-top:8px;"></div>
     </section>
 
     <div class="section-head">
@@ -585,6 +586,7 @@
     function renderSignalCards(indicators) {
       const ind = indicators || {};
       const specs = [
+        // 第 1 排：4 張基礎核心（維持截圖順序）
         {
           key: 'taiex',
           title: '加權指數 (^TWII)',
@@ -613,62 +615,7 @@
           formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
           hintDefault: '經驗值：<15 樂觀 / 20–30 警戒 / >40 極端買點',
         },
-        {
-          key: 'etf_ma60_dev',
-          title: '00631L 季線乖離率 (60MA)',
-          formatVal: (x) => fmtPct(x.close, 2),
-          formatSub: (x) => `季線 ${fmt(x.ma60, 2)} 元 ｜ ${x.date}`,
-          hintDefault: '經驗值：<-30% 極端恐慌 / >+25% 過熱',
-        },
-        {
-          key: 'etf_vol_ratio',
-          title: '00631L 爆量倍數 (對 20 日均量)',
-          formatVal: (x) => `${fmt(x.close, 2)}x`,
-          formatSub: (x) => `當日 ${fmt(x.volume_lots, 0)} 張 ｜ ${x.date}`,
-          hintDefault: '經驗值：≥2x 爆量急殺留意破底翻',
-        },
-        {
-          key: 'taiex_ma5y_10y',
-          title: '大盤五年線 / 十年線乖離',
-          formatVal: (x) => fmtPct(x.dist_5y_pct, 1),
-          formatSub: (x) => `5年線 ${fmt(x.ma5y, 0)} ｜ 10年線 ${x.ma10y ? fmt(x.ma10y, 0) : '--'} (${x.dist_10y_pct !== null && x.dist_10y_pct !== undefined ? fmtPct(x.dist_10y_pct, 1) : '--'})`,
-          hintDefault: '跌破 5/10 年線屬歷史長線價值區',
-        },
-        {
-          key: 'taiex_shrink_drop',
-          title: '指崩量縮偵測 (^TWII)',
-          formatVal: (x) => x.triggered ? '已觸發' : '未觸發',
-          formatSub: (x) => `漲跌 ${fmtPct(x.change_pct)} ｜ 量比 ${x.close !== null && x.close !== undefined ? `${fmt(x.close, 2)}x` : '--'}`,
-          hintDefault: '單日跌 ≥1.5% 且量比 ≤0.75x 觸發',
-        },
-        {
-          key: 'tsmc_adr_premium',
-          title: '台積電 ADR 溢價率 (TSM)',
-          formatVal: (x) => fmtPct(x.close, 2),
-          formatSub: (x) => `ADR 折台 ${fmt(x.adr_twd, 0)} vs 現貨 ${fmt(x.tw_close, 0)} ｜ ${x.date}`,
-          hintDefault: '經驗值：5–15% 正常 / >15% 留意套利鈍化',
-        },
-        {
-          key: 'sox',
-          title: '費城半導體指數 (^SOX)',
-          formatVal: (x) => fmt(x.close, 2),
-          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ 季線乖離 ${fmtPct(x.ma60_dev_pct)}`,
-          hintDefault: '隔日台積電與加權開盤風向球',
-        },
-        {
-          key: 'tnx',
-          title: '10 年期美債殖利率 (^TNX)',
-          formatVal: (x) => `${fmt(x.close, 2)}%`,
-          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
-          hintDefault: '經驗值：<3.5% 友善 / >4.5% 估值壓力',
-        },
-        {
-          key: 'taiex_kd',
-          title: '大盤日 / 月 KD(9,3,3)',
-          formatVal: (x) => `K ${fmt(x.daily_k, 1)}`,
-          formatSub: (x) => `日D ${fmt(x.daily_d, 1)} ｜ 月K ${fmt(x.monthly_k, 1)} / 月D ${fmt(x.monthly_d, 1)}`,
-          hintDefault: '經驗值：K<20 超賣 / K>80 高檔',
-        },
+        // 第 2 排：台股籌碼＋情緒最熱門
         {
           key: 'tw_futures_oi',
           title: '外資台指期淨未平倉',
@@ -696,6 +643,64 @@
           formatVal: (x) => fmt(x.close, 1),
           formatSub: (x) => `${x.change !== null && x.change !== undefined ? `較昨 ${x.change >= 0 ? '+' : ''}${fmt(x.change, 1)}` : (x.rating || '')} ｜ ${x.date}`,
           hintDefault: '經驗值：<25 極度恐慌 / >75 極度貪婪',
+        },
+        // 第 3 排：00631L 技術＋美股風向
+        {
+          key: 'etf_ma60_dev',
+          title: '00631L 季線乖離率 (60MA)',
+          formatVal: (x) => fmtPct(x.close, 2),
+          formatSub: (x) => `季線 ${fmt(x.ma60, 2)} 元 ｜ ${x.date}`,
+          hintDefault: '經驗值：<-30% 極端恐慌 / >+25% 過熱',
+        },
+        {
+          key: 'tsmc_adr_premium',
+          title: '台積電 ADR 溢價率 (TSM)',
+          formatVal: (x) => fmtPct(x.close, 2),
+          formatSub: (x) => `ADR 折台 ${fmt(x.adr_twd, 0)} vs 現貨 ${fmt(x.tw_close, 0)} ｜ ${x.date}`,
+          hintDefault: '經驗值：5–15% 正常 / >15% 留意套利鈍化',
+        },
+        {
+          key: 'sox',
+          title: '費城半導體指數 (^SOX)',
+          formatVal: (x) => fmt(x.close, 2),
+          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ 季線乖離 ${fmtPct(x.ma60_dev_pct)}`,
+          hintDefault: '隔日台積電與加權開盤風向球',
+        },
+        {
+          key: 'tnx',
+          title: '10 年期美債殖利率 (^TNX)',
+          formatVal: (x) => `${fmt(x.close, 2)}%`,
+          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
+          hintDefault: '經驗值：<3.5% 友善 / >4.5% 估值壓力',
+        },
+        // 第 4 排：輔助／偏冷門
+        {
+          key: 'taiex_kd',
+          title: '大盤日 / 月 KD(9,3,3)',
+          formatVal: (x) => `K ${fmt(x.daily_k, 1)}`,
+          formatSub: (x) => `日D ${fmt(x.daily_d, 1)} ｜ 月K ${fmt(x.monthly_k, 1)} / 月D ${fmt(x.monthly_d, 1)}`,
+          hintDefault: '經驗值：K<20 超賣 / K>80 高檔',
+        },
+        {
+          key: 'etf_vol_ratio',
+          title: '00631L 爆量倍數 (對 20 日均量)',
+          formatVal: (x) => `${fmt(x.close, 2)}x`,
+          formatSub: (x) => `當日 ${fmt(x.volume_lots, 0)} 張 ｜ ${x.date}`,
+          hintDefault: '經驗值：≥2x 爆量急殺留意破底翻',
+        },
+        {
+          key: 'taiex_ma5y_10y',
+          title: '大盤五年線 / 十年線乖離',
+          formatVal: (x) => fmtPct(x.dist_5y_pct, 1),
+          formatSub: (x) => `5年線 ${fmt(x.ma5y, 0)} ｜ 10年線 ${x.ma10y ? fmt(x.ma10y, 0) : '--'} (${x.dist_10y_pct !== null && x.dist_10y_pct !== undefined ? fmtPct(x.dist_10y_pct, 1) : '--'})`,
+          hintDefault: '跌破 5/10 年線屬歷史長線價值區',
+        },
+        {
+          key: 'taiex_shrink_drop',
+          title: '指崩量縮偵測 (^TWII)',
+          formatVal: (x) => x.triggered ? '已觸發' : '未觸發',
+          formatSub: (x) => `漲跌 ${fmtPct(x.change_pct)} ｜ 量比 ${x.close !== null && x.close !== undefined ? `${fmt(x.close, 2)}x` : '--'}`,
+          hintDefault: '單日跌 ≥1.5% 且量比 ≤0.75x 觸發',
         },
       ];
 
@@ -805,6 +810,12 @@
         const tag = it.bias === 'bull' ? '牛' : (it.bias === 'bear' ? '熊' : '中');
         return `<span style="font-size:0.72rem;padding:2px 8px;border-radius:999px;background:${bg};color:${fg};border:1px solid rgba(255,255,255,0.08);">${tag}｜${it.label}</span>`;
       }).join('');
+      const exEl = document.getElementById('bbExcluded');
+      if (bb.excluded && bb.excluded.length) {
+        exEl.textContent = `未計入總指針（重複或雜訊）：${bb.excluded.map(e => `${e.label}（${e.reason}）`).join('、')}`;
+      } else {
+        exEl.textContent = '';
+      }
     }
 
     function renderRegressionView() {
