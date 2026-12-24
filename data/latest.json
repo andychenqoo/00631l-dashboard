@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24 23:12:34 (TST)",
+  "updated_at": "2026-12-24 23:41:38 (TST)",
   "data_date": "2026-12-24",
   "symbol": "00631L",
   "name": "元大台灣50正2",
@@ -1014,17 +1014,71 @@
     }
   },
   "indicators": {
+    "taiex": {
+      "symbol": "^TWII",
+      "date": "2026-12-24",
+      "close": 38040.02,
+      "prev_close": 37271.13,
+      "change": 768.89,
+      "change_pct": 2.06,
+      "volume": 0,
+      "vol_ratio_20d": null,
+      "ma60": 42644.99,
+      "ma60_dev_pct": -10.8,
+      "regime": {
+        "key": "normal",
+        "label": "量價常態",
+        "color": "#60a5fa",
+        "hint": "無異常爆量急殺"
+      }
+    },
+    "tsmc": {
+      "symbol": "2330.TW",
+      "date": "2026-12-24",
+      "close": 2120.0,
+      "prev_close": 2065.0,
+      "change": 55.0,
+      "change_pct": 2.66,
+      "volume": 14446983,
+      "vol_ratio_20d": 0.44,
+      "ma60": 2273.98,
+      "ma60_dev_pct": -6.77,
+      "regime": {
+        "key": "low",
+        "label": "偏弱整理",
+        "color": "#34d399",
+        "hint": "-15%~-5%"
+      }
+    },
+    "usdtwd": {
+      "symbol": "TWD=X",
+      "date": "2026-12-24",
+      "close": 32.97,
+      "prev_close": 33.0779,
+      "change": -0.1079,
+      "change_pct": -0.33,
+      "volume": 0,
+      "vol_ratio_20d": null,
+      "ma60": 32.69,
+      "ma60_dev_pct": 0.86,
+      "regime": {
+        "key": "warn",
+        "label": "台幣偏弱",
+        "color": "#f59e0b",
+        "hint": "留意資金外流"
+      }
+    },
     "vix": {
       "symbol": "^VIX",
       "date": "2026-12-24",
-      "close": 15.27,
+      "close": 15.13,
       "prev_close": 15.68,
-      "change": -0.41,
-      "change_pct": -2.61,
+      "change": -0.55,
+      "change_pct": -3.51,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 20.39,
-      "ma60_dev_pct": -25.12,
+      "ma60_dev_pct": -25.8,
       "regime": {
         "key": "normal",
         "label": "正常偏低",
@@ -1045,15 +1099,28 @@
         "hint": "-30%~-15%"
       }
     },
+    "etf_vol_ratio": {
+      "symbol": "00631L Vol/MA20",
+      "date": "2026-12-24",
+      "close": 0.58,
+      "volume_lots": 327481,
+      "unit": "x",
+      "regime": {
+        "key": "low",
+        "label": "量能萎縮 (≤0.7x)",
+        "color": "#34d399",
+        "hint": "觀望氣息濃厚"
+      }
+    },
     "tsmc_adr_premium": {
       "symbol": "TSM vs 2330",
       "date": "2026-12-24",
-      "close": 9.62,
-      "adr_usd": 352.39,
-      "adr_twd": 2323.87,
+      "close": 8.98,
+      "adr_usd": 350.36,
+      "adr_twd": 2310.27,
       "tw_close": 2120.0,
-      "change": 0.72,
-      "change_pct": 0.72,
+      "change": 0.15,
+      "change_pct": 0.15,
       "unit": "%",
       "regime": {
         "key": "high",
@@ -1065,14 +1132,14 @@
     "sox": {
       "symbol": "^SOX",
       "date": "2026-12-24",
-      "close": 9856.35,
+      "close": 9826.04,
       "prev_close": 9831.27,
-      "change": 25.08,
-      "change_pct": 0.26,
+      "change": -5.23,
+      "change_pct": -0.05,
       "volume": 0,
       "vol_ratio_20d": null,
-      "ma60": 10431.38,
-      "ma60_dev_pct": -5.51,
+      "ma60": 10430.87,
+      "ma60_dev_pct": -5.8,
       "regime": {
         "key": "low",
         "label": "偏弱整理",
@@ -1082,38 +1149,20 @@
     },
     "tnx": {
       "symbol": "^TNX",
-      "date": "2026-12-24",
+      "date": "2026-12-23",
       "close": 5.03,
-      "prev_close": 5.03,
-      "change": 0.0,
-      "change_pct": 0.0,
+      "prev_close": 5.01,
+      "change": 0.02,
+      "change_pct": 0.34,
       "volume": 0,
       "vol_ratio_20d": null,
-      "ma60": 5.03,
-      "ma60_dev_pct": -0.07,
+      "ma60": 5.04,
+      "ma60_dev_pct": -0.16,
       "regime": {
         "key": "danger",
         "label": "高利率逆風",
         "color": "#ef4444",
         "hint": ">5% 資金排擠效應強"
-      }
-    },
-    "taiex": {
-      "symbol": "^TWII",
-      "date": "2026-12-24",
-      "close": 38040.02,
-      "prev_close": 37271.13,
-      "change": 768.89,
-      "change_pct": 2.06,
-      "volume": 0,
-      "vol_ratio_20d": null,
-      "ma60": 42644.99,
-      "ma60_dev_pct": -10.8,
-      "regime": {
-        "key": "normal",
-        "label": "量價常態",
-        "color": "#60a5fa",
-        "hint": "無異常爆量急殺"
       }
     },
     "taiex_kd": {
@@ -1122,8 +1171,8 @@
       "close": 64.12,
       "daily_k": 64.12,
       "daily_d": 57.87,
-      "monthly_k": 60.82,
-      "monthly_d": 75.8,
+      "monthly_k": 60.84,
+      "monthly_d": 75.94,
       "regime": {
         "key": "normal",
         "label": "中性區間",
@@ -1131,40 +1180,34 @@
         "hint": "20~80 常態"
       }
     },
-    "usdtwd": {
-      "symbol": "TWD=X",
+    "taiex_ma5y_10y": {
+      "symbol": "^TWII 5Y/10Y",
       "date": "2026-12-24",
-      "close": 32.973,
-      "prev_close": 33.0779,
-      "change": -0.1049,
-      "change_pct": -0.32,
-      "volume": 0,
-      "vol_ratio_20d": null,
-      "ma60": 32.69,
-      "ma60_dev_pct": 0.87,
+      "close": 61.55,
+      "ma5y": 23546.0,
+      "ma10y": 17882.0,
+      "dist_5y_pct": 61.55,
+      "dist_10y_pct": 112.73,
+      "unit": "%",
       "regime": {
-        "key": "warn",
-        "label": "台幣偏弱",
+        "key": "high",
+        "label": "大幅高於五年線",
         "color": "#f59e0b",
-        "hint": "留意資金外流"
+        "hint": "距五年線 +61.5%"
       }
     },
-    "tsmc": {
-      "symbol": "2330.TW",
+    "taiex_shrink_drop": {
+      "symbol": "TWII ShrinkDrop",
       "date": "2026-12-24",
-      "close": 2120.0,
-      "prev_close": 2065.0,
-      "change": 55.0,
-      "change_pct": 2.66,
-      "volume": 14446983,
-      "vol_ratio_20d": 0.44,
-      "ma60": 2273.98,
-      "ma60_dev_pct": -6.77,
+      "close": null,
+      "change_pct": 2.06,
+      "triggered": false,
+      "unit": "x",
       "regime": {
-        "key": "low",
-        "label": "偏弱整理",
-        "color": "#34d399",
-        "hint": "-15%~-5%"
+        "key": "normal",
+        "label": "未觸發",
+        "color": "#60a5fa",
+        "hint": "常態震盪區"
       }
     },
     "tw_futures_oi": {
@@ -1330,6 +1373,148 @@
         "color": "#60a5fa",
         "hint": "多 41.5% / 空 33.2%"
       }
+    },
+    "naaim": null,
+    "nsf_watch": {
+      "id": "NSF:RSS",
+      "label": "國安基金動態（新聞偵測）",
+      "date": "2026-12-23",
+      "value": 15,
+      "headline": "國安基金首次護盤「5天慘賠92%」？財政部揭帳本：前3次進場獲利186億",
+      "unit": "則",
+      "source": "Google News RSS",
+      "regime": {
+        "key": "bull",
+        "label": "護盤訊號升溫",
+        "color": "#10b981",
+        "hint": "近30日相關 15 則"
+      }
     }
+  },
+  "bull_bear": {
+    "bull_count": 9,
+    "bear_count": 8,
+    "neutral_count": 6,
+    "total_count": 23,
+    "bull_pct": 52.9,
+    "verdict": "整體偏牛",
+    "verdict_color": "#ef4444",
+    "items": [
+      {
+        "key": "taiex",
+        "label": "加權指數",
+        "bias": "bull"
+      },
+      {
+        "key": "tsmc",
+        "label": "台積電",
+        "bias": "bull"
+      },
+      {
+        "key": "usdtwd",
+        "label": "台幣匯率",
+        "bias": "bear"
+      },
+      {
+        "key": "vix",
+        "label": "VIX",
+        "bias": "neutral"
+      },
+      {
+        "key": "etf_ma60_dev",
+        "label": "00631L 季線乖離",
+        "bias": "bull"
+      },
+      {
+        "key": "etf_vol_ratio",
+        "label": "00631L 量比",
+        "bias": "bull"
+      },
+      {
+        "key": "tsmc_adr_premium",
+        "label": "台積電 ADR 溢價",
+        "bias": "bear"
+      },
+      {
+        "key": "sox",
+        "label": "費半指數",
+        "bias": "bull"
+      },
+      {
+        "key": "tnx",
+        "label": "10年美債",
+        "bias": "bear"
+      },
+      {
+        "key": "taiex_kd",
+        "label": "大盤 KD",
+        "bias": "neutral"
+      },
+      {
+        "key": "taiex_ma5y_10y",
+        "label": "大盤 5/10 年線",
+        "bias": "bear"
+      },
+      {
+        "key": "tw_futures_oi",
+        "label": "外資期貨淨空單",
+        "bias": "bear"
+      },
+      {
+        "key": "tw_inst_spot",
+        "label": "三大法人現貨",
+        "bias": "bull"
+      },
+      {
+        "key": "margin",
+        "label": "上市融資",
+        "bias": "neutral"
+      },
+      {
+        "key": "cnn_fg",
+        "label": "CNN 恐慌貪婪",
+        "bias": "neutral"
+      },
+      {
+        "key": "buffett",
+        "label": "巴菲特指數",
+        "bias": "bear"
+      },
+      {
+        "key": "us_cpi",
+        "label": "美國 CPI",
+        "bias": "bear"
+      },
+      {
+        "key": "us_core_pce",
+        "label": "核心 PCE",
+        "bias": "bear"
+      },
+      {
+        "key": "fed_rate",
+        "label": "Fed 利率",
+        "bias": "neutral"
+      },
+      {
+        "key": "us_m2",
+        "label": "美國 M2",
+        "bias": "bull"
+      },
+      {
+        "key": "fed_walcl",
+        "label": "Fed 縮表/擴表",
+        "bias": "bull"
+      },
+      {
+        "key": "aaii",
+        "label": "AAII 散戶",
+        "bias": "neutral"
+      },
+      {
+        "key": "nsf_watch",
+        "label": "國安基金",
+        "bias": "bull"
+      }
+    ]
   }
 }
