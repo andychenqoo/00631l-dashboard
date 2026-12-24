@@ -410,8 +410,33 @@
     </section>
 
     <div class="section-head">
+      <h2>牛 / 熊指標總指針</h2>
+      <span>彙整所有有效指標卡（不含中性觀望者）之多空票數，判斷整體偏牛或偏熊。</span>
+    </div>
+    <section class="card" id="bullBearCard" style="margin-bottom: 16px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <span class="badge badge-lg" id="bbVerdictBadge" style="background:#60a5fa;">計算中</span>
+          <span style="margin-left:8px;font-weight:600;font-size:0.98rem;" id="bbScoreText">--</span>
+        </div>
+        <div class="subtitle" id="bbSubText">待載入指標數據</div>
+      </div>
+      <div style="display:flex;height:16px;border-radius:999px;overflow:hidden;background:var(--surface-2);margin:12px 0 10px;border:1px solid var(--border);">
+        <div id="bbBarBear" style="width:33%;background:#10b981;transition:width 0.3s;"></div>
+        <div id="bbBarNeutral" style="width:34%;background:#475569;transition:width 0.3s;"></div>
+        <div id="bbBarBull" style="width:33%;background:#ef4444;transition:width 0.3s;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-bottom:8px;">
+        <span id="bbLabelBear">熊（偏空/警戒）：0</span>
+        <span id="bbLabelNeutral">中性：0</span>
+        <span id="bbLabelBull">牛（偏多/買點）：0</span>
+      </div>
+      <div id="bbChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+    </section>
+
+    <div class="section-head">
       <h2>市場情緒、籌碼與關鍵指標（經驗值位階）</h2>
-      <span>每張卡片右側徽章皆依歷史經驗區間自動判讀；外部資料源暫時無法連線時自動顯示待更新，不影響主圖。</span>
+      <span>前 4 張維持你熟悉的順序；每張卡片右側徽章皆依歷史經驗區間自動判讀。</span>
     </div>
     <section class="grid-4" id="signalCards"></section>
 
@@ -596,6 +621,27 @@
           hintDefault: '經驗值：<-30% 極端恐慌 / >+25% 過熱',
         },
         {
+          key: 'etf_vol_ratio',
+          title: '00631L 爆量倍數 (對 20 日均量)',
+          formatVal: (x) => `${fmt(x.close, 2)}x`,
+          formatSub: (x) => `當日 ${fmt(x.volume_lots, 0)} 張 ｜ ${x.date}`,
+          hintDefault: '經驗值：≥2x 爆量急殺留意破底翻',
+        },
+        {
+          key: 'taiex_ma5y_10y',
+          title: '大盤五年線 / 十年線乖離',
+          formatVal: (x) => fmtPct(x.dist_5y_pct, 1),
+          formatSub: (x) => `5年線 ${fmt(x.ma5y, 0)} ｜ 10年線 ${x.ma10y ? fmt(x.ma10y, 0) : '--'} (${x.dist_10y_pct !== null && x.dist_10y_pct !== undefined ? fmtPct(x.dist_10y_pct, 1) : '--'})`,
+          hintDefault: '跌破 5/10 年線屬歷史長線價值區',
+        },
+        {
+          key: 'taiex_shrink_drop',
+          title: '指崩量縮偵測 (^TWII)',
+          formatVal: (x) => x.triggered ? '已觸發' : '未觸發',
+          formatSub: (x) => `漲跌 ${fmtPct(x.change_pct)} ｜ 量比 ${x.close !== null && x.close !== undefined ? `${fmt(x.close, 2)}x` : '--'}`,
+          hintDefault: '單日跌 ≥1.5% 且量比 ≤0.75x 觸發',
+        },
+        {
           key: 'tsmc_adr_premium',
           title: '台積電 ADR 溢價率 (TSM)',
           formatVal: (x) => fmtPct(x.close, 2),
@@ -694,6 +740,8 @@
         ['us_m2', '美國 M2 貨幣供給年增', (x) => fmtPct(x.value, 2), '<0% 流動性收縮 / 5–10% 充沛'],
         ['fed_walcl', 'Fed 資產負債表（縮表）', (x) => `${fmt(x.value, 2)} 兆$`, '週變動負值代表持續縮表 QT'],
         ['aaii', 'AAII 散戶多空差', (x) => fmtPct(x.value, 1), '<-20% 極度悲觀 / >+25% 極度樂觀'],
+        ['naaim', 'NAAIM 機構暴露指數', (x) => fmt(x.value, 1), '<25 極低防禦 / >100 槓桿過熱'],
+        ['nsf_watch', '國安基金動態（新聞偵測）', (x) => x.value > 0 ? `${x.value} 則` : '無動態', '近 30 日 Google 新聞關鍵字偵測'],
       ];
 
       document.getElementById('macroCards').innerHTML = specs.map(([key, title, valFn, hintDefault]) => {
@@ -723,6 +771,39 @@
             <div class="kpi-hint">${hint}</div>
           </div>
         `;
+      }).join('');
+    }
+
+    function renderBullBear(bb) {
+      if (!bb || !bb.total_count) {
+        document.getElementById('bbVerdictBadge').textContent = '待更新';
+        document.getElementById('bbScoreText').textContent = '等待下次自動更新產生牛/熊統計';
+        return;
+      }
+      const badge = document.getElementById('bbVerdictBadge');
+      badge.textContent = bb.verdict;
+      badge.style.background = bb.verdict_color || '#60a5fa';
+      badge.style.color = '#ffffff';
+      const decided = bb.bull_count + bb.bear_count;
+      document.getElementById('bbScoreText').textContent =
+        `牛 ${bb.bull_count} 項 vs 熊 ${bb.bear_count} 項（有效多空 ${decided} 項，偏牛比例 ${fmt(bb.bull_pct, 1)}%）`;
+      document.getElementById('bbSubText').textContent =
+        `共彙整 ${bb.total_count} 張已取得數據之卡片（中性觀望 ${bb.neutral_count} 項）`;
+
+      const total = Math.max(1, bb.total_count);
+      document.getElementById('bbBarBear').style.width = `${(bb.bear_count / total) * 100}%`;
+      document.getElementById('bbBarNeutral').style.width = `${(bb.neutral_count / total) * 100}%`;
+      document.getElementById('bbBarBull').style.width = `${(bb.bull_count / total) * 100}%`;
+      document.getElementById('bbLabelBear').textContent = `熊（偏空/警戒）：${bb.bear_count} 項`;
+      document.getElementById('bbLabelNeutral').textContent = `中性：${bb.neutral_count} 項`;
+      document.getElementById('bbLabelBull').textContent = `牛（偏多/買點）：${bb.bull_count} 項`;
+
+      const chipsEl = document.getElementById('bbChips');
+      chipsEl.innerHTML = (bb.items || []).map(it => {
+        const bg = it.bias === 'bull' ? 'rgba(239,68,68,0.18)' : (it.bias === 'bear' ? 'rgba(16,185,129,0.18)' : 'rgba(100,116,139,0.2)');
+        const fg = it.bias === 'bull' ? '#fca5a5' : (it.bias === 'bear' ? '#6ee7b7' : '#cbd5e1');
+        const tag = it.bias === 'bull' ? '牛' : (it.bias === 'bear' ? '熊' : '中');
+        return `<span style="font-size:0.72rem;padding:2px 8px;border-radius:999px;background:${bg};color:${fg};border:1px solid rgba(255,255,255,0.08);">${tag}｜${it.label}</span>`;
       }).join('');
     }
 
@@ -881,6 +962,7 @@
           document.getElementById('sampleBanner').style.display = 'block';
         }
         renderRegressionView();
+        renderBullBear(latestData.bull_bear);
         renderSignalCards(latestData.indicators);
         renderMacroCards(latestData.macro);
       } catch (err) {
