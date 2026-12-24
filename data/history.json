@@ -1,0 +1,10 @@
+[
+  {"date": "2026-12-15", "close": 21.15, "trend": 31.58, "upper1": 37.36, "upper2": 44.21, "lower1": 26.69, "lower2": 22.56, "ma60": null, "volume_lots": 444000},
+  {"date": "2026-12-16", "close": 22.00, "trend": 31.60, "upper1": 37.39, "upper2": 44.24, "lower1": 26.71, "lower2": 22.57, "ma60": null, "volume_lots": 829900},
+  {"date": "2026-12-17", "close": 23.74, "trend": 31.62, "upper1": 37.42, "upper2": 44.27, "lower1": 26.73, "lower2": 22.59, "ma60": null, "volume_lots": 481347},
+  {"date": "2026-12-18", "close": 23.79, "trend": 31.64, "upper1": 37.44, "upper2": 44.30, "lower1": 26.74, "lower2": 22.60, "ma60": null, "volume_lots": 626500},
+  {"date": "2026-12-21", "close": 25.51, "trend": 31.71, "upper1": 37.52, "upper2": 44.39, "lower1": 26.80, "lower2": 22.65, "ma60": null, "volume_lots": 416046},
+  {"date": "2026-12-22", "close": 24.16, "trend": 31.73, "upper1": 37.54, "upper2": 44.42, "lower1": 26.82, "lower2": 22.66, "ma60": null, "volume_lots": 381517},
+  {"date": "2026-12-23", "close": 22.30, "trend": 31.75, "upper1": 37.57, "upper2": 44.45, "lower1": 26.83, "lower2": 22.68, "ma60": null, "volume_lots": 586903},
+  {"date": "2026-12-24", "close": 23.46, "trend": 31.77, "upper1": 37.59, "upper2": 44.48, "lower1": 26.85, "lower2": 22.69, "ma60": null, "volume_lots": 327481}
+]
