@@ -561,10 +561,31 @@
       const ind = indicators || {};
       const specs = [
         {
-          key: 'vix',
-          title: 'VIX 恐慌指數 (^VIX)',
+          key: 'taiex',
+          title: '加權指數 (^TWII)',
           formatVal: (x) => fmt(x.close, 2),
-          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)}) ｜ ${x.date}`,
+          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
+          hintDefault: '單日跌≥1000點或量比≥1.5x 亮燈',
+        },
+        {
+          key: 'tsmc',
+          title: '台積電 (2330)',
+          formatVal: (x) => fmt(x.close, 0),
+          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 0)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
+          hintDefault: '00631L 最大權重核心成分股',
+        },
+        {
+          key: 'usdtwd',
+          title: '美元兌台幣 (USD/TWD)',
+          formatVal: (x) => fmt(x.close, 3),
+          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 3)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
+          hintDefault: '經驗值：<31 強勢 / >33.5 外流警戒',
+        },
+        {
+          key: 'vix',
+          title: 'VIX 恐慌指數',
+          formatVal: (x) => fmt(x.close, 2),
+          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
           hintDefault: '經驗值：<15 樂觀 / 20–30 警戒 / >40 極端買點',
         },
         {
@@ -585,22 +606,15 @@
           key: 'sox',
           title: '費城半導體指數 (^SOX)',
           formatVal: (x) => fmt(x.close, 2),
-          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)}) ｜ 季線乖離 ${fmtPct(x.ma60_dev_pct)}`,
+          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ 季線乖離 ${fmtPct(x.ma60_dev_pct)}`,
           hintDefault: '隔日台積電與加權開盤風向球',
         },
         {
           key: 'tnx',
           title: '10 年期美債殖利率 (^TNX)',
           formatVal: (x) => `${fmt(x.close, 2)}%`,
-          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)}) ｜ ${x.date}`,
+          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
           hintDefault: '經驗值：<3.5% 友善 / >4.5% 估值壓力',
-        },
-        {
-          key: 'taiex',
-          title: '加權指數與爆量 (^TWII)',
-          formatVal: (x) => fmt(x.close, 0),
-          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 0)} 點 (${fmtPct(x.change_pct)}) ｜ 量比 ${x.vol_ratio_20d ? `${x.vol_ratio_20d}x` : '--'}`,
-          hintDefault: '單日跌≥1000點或量比≥1.5x 亮燈',
         },
         {
           key: 'taiex_kd',
@@ -636,20 +650,6 @@
           formatVal: (x) => fmt(x.close, 1),
           formatSub: (x) => `${x.change !== null && x.change !== undefined ? `較昨 ${x.change >= 0 ? '+' : ''}${fmt(x.change, 1)}` : (x.rating || '')} ｜ ${x.date}`,
           hintDefault: '經驗值：<25 極度恐慌 / >75 極度貪婪',
-        },
-        {
-          key: 'usdtwd',
-          title: '美元兌台幣 (USD/TWD)',
-          formatVal: (x) => fmt(x.close, 3),
-          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 3)} (${fmtPct(x.change_pct)}) ｜ ${x.date}`,
-          hintDefault: '經驗值：<31 強勢 / >33.5 外流警戒',
-        },
-        {
-          key: 'tsmc',
-          title: '台積電 (2330)',
-          formatVal: (x) => fmt(x.close, 0),
-          formatSub: (x) => `${x.change >= 0 ? '+' : ''}${fmt(x.change, 0)} (${fmtPct(x.change_pct)}) ｜ 季線乖離 ${fmtPct(x.ma60_dev_pct)}`,
-          hintDefault: '00631L 最大權重核心成分股',
         },
       ];
 
