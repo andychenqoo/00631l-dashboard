@@ -16,6 +16,7 @@ from __future__ import annotations
 import io
 import json
 import math
+import os
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -468,8 +469,54 @@ def fetch_indicator(symbol: str, days: int = 180) -> tuple[dict[str, Any] | None
 
 
 def fetch_taifex_foreign_oi() -> dict[str, Any] | None:
-    """從期交所官方 CSV 下載端點抓取外資臺股期貨（TX）未平倉淨口數，並保留 OpenAPI 備援。"""
+    """抓取外資臺股期貨（TX）未平倉淨口數：優先 FinMind API，其次期交所 CSV / OpenAPI。"""
     now_tw = datetime.now(TZ_TW)
+    finmind_token = os.environ.get("FINMIND_TOKEN", "").strip()
+    # 0. FinMind 官方資料 API（需要免費 FINMIND_TOKEN，避免雲端 IP 被期交所阻擋）
+    if finmind_token:
+        try:
+            start_d = (now_tw - timedelta(days=14)).strftime("%Y-%m-%d")
+            resp = requests.get(
+                "https://api.finmindtrade.com/api/v4/data",
+                params={
+                    "dataset": "TaiwanFuturesInstitutionalInvestors",
+                    "data_id": "TX",
+                    "start_date": start_d,
+                    "token": finmind_token,
+                },
+                headers=HTTP_HEADERS,
+                timeout=20,
+            )
+            if resp.status_code == 200:
+                payload = resp.json()
+                rows = payload.get("data") or []
+                foreign_rows = [
+                    r for r in rows
+                    if "外資" in str(r.get("institutional_investors", ""))
+                ]
+                if foreign_rows:
+                    foreign_rows.sort(key=lambda x: str(x.get("date", "")), reverse=True)
+                    row = foreign_rows[0]
+                    long_oi = parse_number(row.get("long_open_interest_balance_volume"))
+                    short_oi = parse_number(row.get("short_open_interest_balance_volume"))
+                    if long_oi is not None and short_oi is not None:
+                        net_oi_int = int(round(long_oi - short_oi))
+                        return {
+                            "symbol": "TAIFEX:TX",
+                            "date": str(row.get("date", "")),
+                            "close": net_oi_int,
+                            "change": None,
+                            "change_pct": None,
+                            "unit": "口",
+                            "source": "FinMind (期交所)",
+                            "regime": regime_futures_oi(net_oi_int),
+                        }
+                else:
+                    print(f"[WARN] FinMind TX 外資資料為空：msg={payload.get('msg')}")
+            else:
+                print(f"[WARN] FinMind API HTTP {resp.status_code}")
+        except Exception as exc:
+            print(f"[WARN] FinMind 外資期貨淨未平倉抓取失敗：{exc}")
     # 1. 期交所官方 CSV 下載（往前試最多 7 天以跨過假日）
     csv_url = "https://www.taifex.com.tw/cht/3/futContractsDateDown"
     for offset in range(7):
@@ -722,27 +769,45 @@ def fetch_cnn_fear_greed() -> dict[str, Any] | None:
 # ====== 中長線總經（FRED 免金鑰 CSV + 彈性來源） ======
 def fetch_fred_series(series_id: str, years: int = 3) -> pd.Series:
     cosd = (datetime.now(TZ_TW) - timedelta(days=365 * years)).strftime("%Y-%m-%d")
+    api_key = os.environ.get("FRED_API_KEY", "").strip()
+    if api_key:
+        resp = requests.get(
+            "https://api.stlouisfed.org/fred/series/observations",
+            params={
+                "series_id": series_id,
+                "api_key": api_key,
+                "file_type": "json",
+                "observation_start": cosd,
+            },
+            headers=HTTP_HEADERS,
+            timeout=15,
+        )
+        resp.raise_for_status()
+        obs = resp.json().get("observations") or []
+        dates = []
+        vals = []
+        for row in obs:
+            v = parse_number(row.get("value"))
+            if v is not None:
+                dates.append(pd.to_datetime(row.get("date")))
+                vals.append(v)
+        if not dates:
+            raise RuntimeError(f"FRED API {series_id} 無有效觀測值")
+        return pd.Series(vals, index=dates).sort_index()
+    # 無 API Key 時 fallback 到公開 CSV（短 timeout、不重試以免拖慢每日排程）
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={cosd}"
-    last_exc = None
-    for attempt in range(2):
-        try:
-            resp = requests.get(
-                url,
-                headers={**HTTP_HEADERS, "Cache-Control": "no-cache"},
-                timeout=30,
-            )
-            resp.raise_for_status()
-            df = pd.read_csv(io.StringIO(resp.text))
-            date_col = df.columns[0]
-            val_col = df.columns[1]
-            df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
-            df[val_col] = pd.to_numeric(df[val_col], errors="coerce")
-            return df.dropna(subset=[date_col, val_col]).set_index(date_col)[val_col].sort_index()
-        except Exception as exc:
-            last_exc = exc
-            if attempt == 0:
-                continue
-    raise last_exc if last_exc else RuntimeError(f"FRED {series_id} 無法取得資料")
+    resp = requests.get(
+        url,
+        headers={**HTTP_HEADERS, "Cache-Control": "no-cache"},
+        timeout=8,
+    )
+    resp.raise_for_status()
+    df = pd.read_csv(io.StringIO(resp.text))
+    date_col = df.columns[0]
+    val_col = df.columns[1]
+    df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
+    df[val_col] = pd.to_numeric(df[val_col], errors="coerce")
+    return df.dropna(subset=[date_col, val_col]).set_index(date_col)[val_col].sort_index()
 
 
 def fetch_fred_yoy(series_id: str, label: str, regime_fn) -> dict[str, Any] | None:
