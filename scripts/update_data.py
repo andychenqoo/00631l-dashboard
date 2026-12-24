@@ -468,37 +468,60 @@ def fetch_indicator(symbol: str, days: int = 180) -> tuple[dict[str, Any] | None
 
 
 def fetch_taifex_foreign_oi() -> dict[str, Any] | None:
-    """嘗試從期交所官方 OpenAPI 抓取外資臺股期貨（TX）未平倉淨口數。"""
-    urls = [
-        "https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsByTheDate",
-    ]
-    for url in urls:
+    """從期交所官方 CSV 下載端點抓取外資臺股期貨（TX）未平倉淨口數，並保留 OpenAPI 備援。"""
+    now_tw = datetime.now(TZ_TW)
+    # 1. 期交所官方 CSV 下載（往前試最多 7 天以跨過假日）
+    csv_url = "https://www.taifex.com.tw/cht/3/futContractsDateDown"
+    for offset in range(7):
+        dt = now_tw - timedelta(days=offset)
+        if dt.weekday() >= 5:
+            continue
+        qdate = dt.strftime("%Y/%m/%d")
         try:
-            resp = requests.get(url, headers=HTTP_HEADERS, timeout=15)
-            resp.raise_for_status()
-            rows = resp.json()
-            if not isinstance(rows, list) or not rows:
-                continue
-            tx_rows = []
-            for r in rows:
-                name = str(r.get("ContractCode", "") or r.get("商品名稱", "")).strip()
-                ident = str(r.get("Item", "") or r.get("身分別", "")).strip()
-                if name in ("TX", "臺股期貨") and ("外資" in ident or "Foreign" in ident):
-                    tx_rows.append(r)
-            if not tx_rows:
-                continue
-            tx_rows.sort(key=lambda x: str(x.get("Date", "")), reverse=True)
-            row = tx_rows[0]
-            date_raw = str(row.get("Date", "")).strip()
-            if len(date_raw) == 8 and date_raw.isdigit():
-                date_str = f"{date_raw[:4]}-{date_raw[4:6]}-{date_raw[6:]}"
-            else:
-                date_str = date_raw
-            net_oi = parse_number(
-                row.get("OpenInterest(Net)", row.get("NetOpenInterest", row.get("多空未平倉口數淨額")))
+            resp = requests.post(
+                csv_url,
+                data={
+                    "firstDate": qdate,
+                    "lastDate": qdate,
+                    "queryStartDate": qdate,
+                    "queryEndDate": qdate,
+                    "commodityId": "TXF",
+                },
+                headers={**HTTP_HEADERS, "Referer": "https://www.taifex.com.tw/cht/3/futContractsDate"},
+                timeout=20,
             )
+            if resp.status_code != 200 or len(resp.content) < 100:
+                continue
+            text = None
+            for enc in ("cp950", "big5", "utf-8-sig", "utf-8"):
+                try:
+                    decoded = resp.content.decode(enc)
+                    if "臺股期貨" in decoded or "TX" in decoded:
+                        text = decoded
+                        break
+                except UnicodeDecodeError:
+                    continue
+            if not text:
+                continue
+            df_csv = pd.read_csv(io.StringIO(text))
+            df_csv.columns = [str(c).strip() for c in df_csv.columns]
+            prod_col = next((c for c in df_csv.columns if "商品" in c), None)
+            id_col = next((c for c in df_csv.columns if "身分" in c), None)
+            oi_col = next((c for c in df_csv.columns if "多空未平倉口數淨額" in c), None)
+            date_col = next((c for c in df_csv.columns if "日期" in c), None)
+            if not (prod_col and id_col and oi_col):
+                continue
+            matched = df_csv[
+                df_csv[prod_col].astype(str).str.contains("臺股期貨", na=False)
+                & df_csv[id_col].astype(str).str.contains("外資", na=False)
+            ]
+            if matched.empty:
+                continue
+            row = matched.iloc[0]
+            net_oi = parse_number(row[oi_col])
             if net_oi is None:
                 continue
+            date_str = str(row[date_col]).strip().replace("/", "-") if date_col else dt.strftime("%Y-%m-%d")
             net_oi_int = int(round(net_oi))
             return {
                 "symbol": "TAIFEX:TX",
@@ -507,11 +530,46 @@ def fetch_taifex_foreign_oi() -> dict[str, Any] | None:
                 "change": None,
                 "change_pct": None,
                 "unit": "口",
-                "source": "期交所 OpenAPI",
+                "source": "期交所 CSV",
                 "regime": regime_futures_oi(net_oi_int),
             }
         except Exception as exc:
-            print(f"[WARN] 期交所外資期貨淨空單抓取失敗：{exc}")
+            print(f"[WARN] 期交所 CSV ({qdate}) 抓取失敗：{exc}")
+    # 2. 備援：期交所 OpenAPI JSON
+    try:
+        url = "https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsByTheDate"
+        resp = requests.get(url, headers=HTTP_HEADERS, timeout=20)
+        if resp.status_code == 200 and resp.text.strip().startswith("["):
+            rows = resp.json()
+            tx_rows = [
+                r for r in rows
+                if str(r.get("ContractCode", "") or r.get("商品名稱", "")).strip() in ("TX", "臺股期貨")
+                and ("外資" in str(r.get("Item", "") or r.get("身分別", "")) or "Foreign" in str(r.get("Item", "")))
+            ]
+            if tx_rows:
+                tx_rows.sort(key=lambda x: str(x.get("Date", "")), reverse=True)
+                row = tx_rows[0]
+                date_raw = str(row.get("Date", "")).strip()
+                date_str = f"{date_raw[:4]}-{date_raw[4:6]}-{date_raw[6:]}" if len(date_raw) == 8 else date_raw
+                net_oi = parse_number(
+                    row.get("OpenInterest(Net)", row.get("NetOpenInterest", row.get("多空未平倉口數淨額")))
+                )
+                if net_oi is not None:
+                    net_oi_int = int(round(net_oi))
+                    return {
+                        "symbol": "TAIFEX:TX",
+                        "date": date_str,
+                        "close": net_oi_int,
+                        "change": None,
+                        "change_pct": None,
+                        "unit": "口",
+                        "source": "期交所 OpenAPI",
+                        "regime": regime_futures_oi(net_oi_int),
+                    }
+        else:
+            print(f"[WARN] 期交所 OpenAPI 回傳非 JSON（HTTP {resp.status_code}, len={len(resp.text)}）")
+    except Exception as exc:
+        print(f"[WARN] 期交所外資期貨淨空單 OpenAPI 抓取失敗：{exc}")
     return None
 
 
@@ -662,17 +720,29 @@ def fetch_cnn_fear_greed() -> dict[str, Any] | None:
 
 
 # ====== 中長線總經（FRED 免金鑰 CSV + 彈性來源） ======
-def fetch_fred_series(series_id: str) -> pd.Series:
-    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
-    resp = requests.get(url, headers=HTTP_HEADERS, timeout=15)
-    resp.raise_for_status()
-    df = pd.read_csv(io.StringIO(resp.text))
-    date_col = df.columns[0]
-    val_col = df.columns[1]
-    df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
-    df[val_col] = pd.to_numeric(df[val_col], errors="coerce")
-    s = df.dropna(subset=[date_col, val_col]).set_index(date_col)[val_col].sort_index()
-    return s
+def fetch_fred_series(series_id: str, years: int = 3) -> pd.Series:
+    cosd = (datetime.now(TZ_TW) - timedelta(days=365 * years)).strftime("%Y-%m-%d")
+    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={cosd}"
+    last_exc = None
+    for attempt in range(2):
+        try:
+            resp = requests.get(
+                url,
+                headers={**HTTP_HEADERS, "Cache-Control": "no-cache"},
+                timeout=30,
+            )
+            resp.raise_for_status()
+            df = pd.read_csv(io.StringIO(resp.text))
+            date_col = df.columns[0]
+            val_col = df.columns[1]
+            df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
+            df[val_col] = pd.to_numeric(df[val_col], errors="coerce")
+            return df.dropna(subset=[date_col, val_col]).set_index(date_col)[val_col].sort_index()
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 0:
+                continue
+    raise last_exc if last_exc else RuntimeError(f"FRED {series_id} 無法取得資料")
 
 
 def fetch_fred_yoy(series_id: str, label: str, regime_fn) -> dict[str, Any] | None:
@@ -736,12 +806,25 @@ def fetch_ndc_business_light() -> dict[str, Any] | None:
     """彈性嘗試從國發會景氣指標查詢系統取得最新景氣燈號分數。"""
     try:
         url = "https://index.ndc.gov.tw/n/json/data/eco/indicators"
-        resp = requests.get(url, headers=HTTP_HEADERS, timeout=12)
+        resp = requests.get(
+            url,
+            headers={**HTTP_HEADERS, "Referer": "https://index.ndc.gov.tw/n/zh_tw/data/eco/indicators"},
+            timeout=20,
+        )
         if resp.status_code != 200:
+            print(f"[WARN] 國發會景氣燈號 HTTP {resp.status_code}")
             return None
         data = resp.json()
-        line_data = data.get("line", {}).get("12", {}).get("data") or []
+        line_map = data.get("line") or {}
+        line_data = (line_map.get("12") or {}).get("data") or []
         if not line_data:
+            for item in line_map.values():
+                if isinstance(item, dict) and ("對策信號" in str(item.get("name", "")) or "景氣" in str(item.get("name", ""))):
+                    line_data = item.get("data") or []
+                    if line_data:
+                        break
+        if not line_data:
+            print(f"[WARN] 國發會景氣燈號 JSON 結構變動，keys={list(data.keys())[:5]}")
             return None
         last = line_data[-1]
         score = parse_number(last.get("y"))
