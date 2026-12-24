@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24 22:54:41 (TST)",
+  "updated_at": "2026-12-24 23:12:34 (TST)",
   "data_date": "2026-12-24",
   "symbol": "00631L",
   "name": "元大台灣50正2",
@@ -1017,14 +1017,14 @@
     "vix": {
       "symbol": "^VIX",
       "date": "2026-12-24",
-      "close": 15.33,
+      "close": 15.27,
       "prev_close": 15.68,
-      "change": -0.35,
-      "change_pct": -2.23,
+      "change": -0.41,
+      "change_pct": -2.61,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 20.39,
-      "ma60_dev_pct": -24.83,
+      "ma60_dev_pct": -25.12,
       "regime": {
         "key": "normal",
         "label": "正常偏低",
@@ -1048,12 +1048,12 @@
     "tsmc_adr_premium": {
       "symbol": "TSM vs 2330",
       "date": "2026-12-24",
-      "close": 9.31,
-      "adr_usd": 351.51,
-      "adr_twd": 2317.44,
+      "close": 9.62,
+      "adr_usd": 352.39,
+      "adr_twd": 2323.87,
       "tw_close": 2120.0,
-      "change": 0.47,
-      "change_pct": 0.47,
+      "change": 0.72,
+      "change_pct": 0.72,
       "unit": "%",
       "regime": {
         "key": "high",
@@ -1065,14 +1065,14 @@
     "sox": {
       "symbol": "^SOX",
       "date": "2026-12-24",
-      "close": 9839.73,
+      "close": 9856.35,
       "prev_close": 9831.27,
-      "change": 8.46,
-      "change_pct": 0.09,
+      "change": 25.08,
+      "change_pct": 0.26,
       "volume": 0,
       "vol_ratio_20d": null,
-      "ma60": 10431.1,
-      "ma60_dev_pct": -5.67,
+      "ma60": 10431.38,
+      "ma60_dev_pct": -5.51,
       "regime": {
         "key": "low",
         "label": "偏弱整理",
@@ -1083,14 +1083,14 @@
     "tnx": {
       "symbol": "^TNX",
       "date": "2026-12-24",
-      "close": 5.02,
+      "close": 5.03,
       "prev_close": 5.03,
-      "change": -0.01,
-      "change_pct": -0.12,
+      "change": 0.0,
+      "change_pct": 0.0,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 5.03,
-      "ma60_dev_pct": -0.19,
+      "ma60_dev_pct": -0.07,
       "regime": {
         "key": "danger",
         "label": "高利率逆風",
@@ -1134,14 +1134,14 @@
     "usdtwd": {
       "symbol": "TWD=X",
       "date": "2026-12-24",
-      "close": 32.964,
+      "close": 32.973,
       "prev_close": 33.0779,
-      "change": -0.1139,
-      "change_pct": -0.34,
+      "change": -0.1049,
+      "change_pct": -0.32,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 32.69,
-      "ma60_dev_pct": 0.85,
+      "ma60_dev_pct": 0.87,
       "regime": {
         "key": "warn",
         "label": "台幣偏弱",
@@ -1167,7 +1167,21 @@
         "hint": "-15%~-5%"
       }
     },
-    "tw_futures_oi": null,
+    "tw_futures_oi": {
+      "symbol": "TAIFEX:TX",
+      "date": "2026-12-24",
+      "close": -99484,
+      "change": null,
+      "change_pct": null,
+      "unit": "口",
+      "source": "FinMind (期交所)",
+      "regime": {
+        "key": "danger",
+        "label": "極端空單牆",
+        "color": "#ef4444",
+        "hint": "逾 8 萬口，反彈易遇壓"
+      }
+    },
     "tw_inst_spot": {
       "symbol": "TWSE:BFI82U",
       "date": "2026-12-24",
@@ -1200,8 +1214,8 @@
     "cnn_fg": {
       "symbol": "CNN:FG",
       "date": "2026-12-24",
-      "close": 52.0,
-      "change": 3.3,
+      "close": 54.1,
+      "change": 5.4,
       "rating": "neutral",
       "source": "CNN Markets",
       "regime": {
@@ -1214,12 +1228,95 @@
   },
   "macro": {
     "ndc_light": null,
-    "buffett": null,
-    "us_cpi": null,
-    "us_core_pce": null,
-    "fed_rate": null,
-    "us_m2": null,
-    "fed_walcl": null,
+    "buffett": {
+      "id": "BUFFETT_EST",
+      "label": "巴菲特指數 (美股/GDP 估算)",
+      "date": "2026-07-01",
+      "value": 254.6,
+      "unit": "%",
+      "source": "FRED 估算",
+      "regime": {
+        "key": "danger",
+        "label": "極端高估",
+        "color": "#ef4444",
+        "hint": ">200%"
+      }
+    },
+    "us_cpi": {
+      "id": "CPIAUCSL",
+      "label": "美國 CPI 年增率",
+      "date": "2026-11-01",
+      "value": 3.73,
+      "prev_value": 4.08,
+      "unit": "%",
+      "source": "FRED",
+      "regime": {
+        "key": "warn",
+        "label": "通膨黏著",
+        "color": "#f59e0b",
+        "hint": "3.0%~4.0%"
+      }
+    },
+    "us_core_pce": {
+      "id": "PCEPILFE",
+      "label": "美國核心 PCE 年增率",
+      "date": "2026-11-01",
+      "value": 3.41,
+      "prev_value": 3.32,
+      "unit": "%",
+      "source": "FRED",
+      "regime": {
+        "key": "warn",
+        "label": "通膨黏著",
+        "color": "#f59e0b",
+        "hint": "3.0%~4.0%"
+      }
+    },
+    "fed_rate": {
+      "id": "FEDFUNDS",
+      "label": "Fed 聯邦基準利率",
+      "date": "2026-11-01",
+      "value": 3.88,
+      "prev_value": 3.88,
+      "unit": "%",
+      "source": "FRED",
+      "regime": {
+        "key": "normal",
+        "label": "中性利率",
+        "color": "#60a5fa",
+        "hint": "2.5%~4.0%"
+      }
+    },
+    "us_m2": {
+      "id": "M2SL",
+      "label": "美國 M2 貨幣供給年增",
+      "date": "2026-11-01",
+      "value": 6.16,
+      "prev_value": 5.89,
+      "unit": "%",
+      "source": "FRED",
+      "regime": {
+        "key": "bull",
+        "label": "流動性充沛",
+        "color": "#10b981",
+        "hint": "5%~10%"
+      }
+    },
+    "fed_walcl": {
+      "id": "WALCL",
+      "label": "Fed 資產負債表（縮表）",
+      "date": "2026-12-16",
+      "value": 6.75,
+      "prev_value": 6.74,
+      "unit": "兆$",
+      "source": "FRED",
+      "regime": {
+        "key": "low",
+        "label": "擴表放水",
+        "color": "#10b981",
+        "hint": "週變動 +0.010 兆"
+      }
+    },
     "aaii": {
       "id": "AAII",
       "label": "AAII 散戶多空差",
