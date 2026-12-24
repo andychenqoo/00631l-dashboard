@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24 21:35:44 (TST)",
+  "updated_at": "2026-12-24 22:35:02 (TST)",
   "data_date": "2026-12-24",
   "symbol": "00631L",
   "name": "元大台灣50正2",
@@ -19,7 +19,11 @@
     "ma60_dev_pct": -23.52
   },
   "regression": {
+    "mode": "ai_era",
+    "label": "2022/11 起算（預設・AI 週期）",
+    "description": "自 2022-11-30（ChatGPT 發布日）起算之動態 OLS 對數線性回歸。",
     "base_date": "2022-11-30",
+    "actual_start_date": "2022-11-30",
     "x_current": 1485,
     "sample_count": 984,
     "intercept": 1.40599441,
@@ -47,53 +51,229 @@
       "short": "相對低估",
       "color": "#34d399",
       "summary": "位於核心趨勢線下方低估帶，具中長期安全邊際，可維持現股核心配置並於回測時分批承接。"
-    }
-  },
-  "indicators": {
-    "taiex": {
-      "symbol": "^TWII",
-      "date": "2026-12-24",
-      "close": 38040.02,
-      "prev_close": 37271.13,
-      "change": 768.89,
-      "change_pct": 2.06,
-      "volume": 0,
-      "ma60": 42644.99,
-      "ma60_dev_pct": -10.8
     },
-    "tsmc": {
-      "symbol": "2330.TW",
-      "date": "2026-12-24",
-      "close": 2120.0,
-      "prev_close": 2065.0,
-      "change": 55.0,
-      "change_pct": 2.66,
-      "volume": 14446983,
-      "ma60": 2273.98,
-      "ma60_dev_pct": -6.77
-    },
-    "usdtwd": {
-      "symbol": "TWD=X",
-      "date": "2026-12-24",
-      "close": 32.963,
-      "prev_close": 33.0779,
-      "change": -0.1149,
-      "change_pct": -0.35,
-      "volume": 0,
-      "ma60": 32.69,
-      "ma60_dev_pct": 0.84
-    },
-    "vix": {
-      "symbol": "^VIX",
-      "date": "2026-12-24",
-      "close": 15.57,
-      "prev_close": 15.68,
-      "change": -0.11,
-      "change_pct": -0.7,
-      "volume": 0,
-      "ma60": 20.4,
-      "ma60_dev_pct": -23.67
-    }
+    "recent_days": [
+      {
+        "date": "2026-12-24",
+        "close": 23.46,
+        "trend": 30.75,
+        "upper1": 36.38,
+        "upper2": 43.05,
+        "lower1": 25.99,
+        "lower2": 21.96,
+        "ma60": 30.67,
+        "volume_lots": 327481
+      },
+      {
+        "date": "2026-12-23",
+        "close": 22.3,
+        "trend": 30.71,
+        "upper1": 36.33,
+        "upper2": 42.99,
+        "lower1": 25.95,
+        "lower2": 21.93,
+        "ma60": 30.93,
+        "volume_lots": 584417
+      },
+      {
+        "date": "2026-12-22",
+        "close": 24.16,
+        "trend": 30.67,
+        "upper1": 36.29,
+        "upper2": 42.93,
+        "lower1": 25.92,
+        "lower2": 21.9,
+        "ma60": 31.21,
+        "volume_lots": 380229
+      },
+      {
+        "date": "2026-12-18",
+        "close": 23.79,
+        "trend": 30.5,
+        "upper1": 36.09,
+        "upper2": 42.7,
+        "lower1": 25.78,
+        "lower2": 21.79,
+        "ma60": 31.45,
+        "volume_lots": 626877
+      },
+      {
+        "date": "2026-12-17",
+        "close": 23.74,
+        "trend": 30.46,
+        "upper1": 36.04,
+        "upper2": 42.64,
+        "lower1": 25.74,
+        "lower2": 21.76,
+        "ma60": 31.69,
+        "volume_lots": 481376
+      },
+      {
+        "date": "2026-12-16",
+        "close": 22.0,
+        "trend": 30.42,
+        "upper1": 35.99,
+        "upper2": 42.58,
+        "lower1": 25.71,
+        "lower2": 21.73,
+        "ma60": 31.92,
+        "volume_lots": 831585
+      },
+      {
+        "date": "2026-12-15",
+        "close": 21.15,
+        "trend": 30.38,
+        "upper1": 35.94,
+        "upper2": 42.53,
+        "lower1": 25.67,
+        "lower2": 21.7,
+        "ma60": 32.16,
+        "volume_lots": 441724
+      },
+      {
+        "date": "2026-12-14",
+        "close": 22.23,
+        "trend": 30.33,
+        "upper1": 35.89,
+        "upper2": 42.47,
+        "lower1": 25.64,
+        "lower2": 21.67,
+        "ma60": 32.4,
+        "volume_lots": 412865
+      },
+      {
+        "date": "2026-12-11",
+        "close": 21.6,
+        "trend": 30.21,
+        "upper1": 35.75,
+        "upper2": 42.3,
+        "lower1": 25.53,
+        "lower2": 21.58,
+        "ma60": 32.62,
+        "volume_lots": 806080
+      },
+      {
+        "date": "2026-12-10",
+        "close": 24.57,
+        "trend": 30.17,
+        "upper1": 35.7,
+        "upper2": 42.24,
+        "lower1": 25.5,
+        "lower2": 21.55,
+        "ma60": 32.85,
+        "volume_lots": 416831
+      },
+      {
+        "date": "2026-12-09",
+        "close": 24.15,
+        "trend": 30.13,
+        "upper1": 35.65,
+        "upper2": 42.18,
+        "lower1": 25.46,
+        "lower2": 21.52,
+        "ma60": 33.04,
+        "volume_lots": 355193
+      },
+      {
+        "date": "2026-12-08",
+        "close": 24.68,
+        "trend": 30.09,
+        "upper1": 35.6,
+        "upper2": 42.12,
+        "lower1": 25.43,
+        "lower2": 21.49,
+        "ma60": 33.26,
+        "volume_lots": 365098
+      },
+      {
+        "date": "2026-12-07",
+        "close": 24.7,
+        "trend": 30.05,
+        "upper1": 35.55,
+        "upper2": 42.07,
+        "lower1": 25.39,
+        "lower2": 21.46,
+        "ma60": 33.47,
+        "volume_lots": 706232
+      },
+      {
+        "date": "2026-12-04",
+        "close": 27.38,
+        "trend": 29.92,
+        "upper1": 35.41,
+        "upper2": 41.89,
+        "lower1": 25.29,
+        "lower2": 21.37,
+        "ma60": 33.68,
+        "volume_lots": 459178
+      },
+      {
+        "date": "2026-12-03",
+        "close": 29.02,
+        "trend": 29.88,
+        "upper1": 35.36,
+        "upper2": 41.84,
+        "lower1": 25.26,
+        "lower2": 21.35,
+        "ma60": 33.86,
+        "volume_lots": 359789
+      },
+      {
+        "date": "2026-12-02",
+        "close": 27.94,
+        "trend": 29.84,
+        "upper1": 35.31,
+        "upper2": 41.78,
+        "lower1": 25.22,
+        "lower2": 21.32,
+        "ma60": 33.98,
+        "volume_lots": 574756
+      },
+      {
+        "date": "2026-12-01",
+        "close": 28.34,
+        "trend": 29.8,
+        "upper1": 35.26,
+        "upper2": 41.72,
+        "lower1": 25.19,
+        "lower2": 21.29,
+        "ma60": 34.11,
+        "volume_lots": 534959
+      },
+      {
+        "date": "2026-11-30",
+        "close": 27.73,
+        "trend": 29.76,
+        "upper1": 35.22,
+        "upper2": 41.67,
+        "lower1": 25.15,
+        "lower2": 21.26,
+        "ma60": 34.24,
+        "volume_lots": 581566
+      },
+      {
+        "date": "2026-11-27",
+        "close": 25.4,
+        "trend": 29.64,
+        "upper1": 35.07,
+        "upper2": 41.5,
+        "lower1": 25.05,
+        "lower2": 21.17,
+        "ma60": 34.39,
+        "volume_lots": 447444
+      },
+      {
+        "date": "2026-11-26",
+        "close": 25.5,
+        "trend": 29.6,
+        "upper1": 35.02,
+        "upper2": 41.44,
+        "lower1": 25.02,
+        "lower2": 21.14,
+        "ma60": 34.57,
+        "volume_lots": 683742
+      }
+    ]
   },
   "recent_days": [
     {
@@ -316,5 +496,743 @@
       "ma60": 34.57,
       "volume_lots": 683742
     }
-  ]
+  ],
+  "regressions": {
+    "ai_era": {
+      "mode": "ai_era",
+      "label": "2022/11 起算（預設・AI 週期）",
+      "description": "自 2022-11-30（ChatGPT 發布日）起算之動態 OLS 對數線性回歸。",
+      "base_date": "2022-11-30",
+      "actual_start_date": "2022-11-30",
+      "x_current": 1485,
+      "sample_count": 984,
+      "intercept": 1.40599441,
+      "slope": 0.0013602,
+      "daily_growth_factor": 1.001361,
+      "annualized_growth_pct": 64.35,
+      "r_squared": 0.872,
+      "bands": {
+        "upper2": 43.05,
+        "upper1": 36.38,
+        "trend": 30.75,
+        "lower1": 25.99,
+        "lower2": 21.96
+      },
+      "distances_pct": {
+        "upper2": -45.51,
+        "upper1": -35.51,
+        "trend": -23.71,
+        "lower1": -9.73,
+        "lower2": 6.83
+      },
+      "zone": {
+        "key": "low",
+        "label": "相對低估區（Lower 2 ～ Lower 1）",
+        "short": "相對低估",
+        "color": "#34d399",
+        "summary": "位於核心趨勢線下方低估帶，具中長期安全邊際，可維持現股核心配置並於回測時分批承接。"
+      },
+      "recent_days": [
+        {
+          "date": "2026-12-24",
+          "close": 23.46,
+          "trend": 30.75,
+          "upper1": 36.38,
+          "upper2": 43.05,
+          "lower1": 25.99,
+          "lower2": 21.96,
+          "ma60": 30.67,
+          "volume_lots": 327481
+        },
+        {
+          "date": "2026-12-23",
+          "close": 22.3,
+          "trend": 30.71,
+          "upper1": 36.33,
+          "upper2": 42.99,
+          "lower1": 25.95,
+          "lower2": 21.93,
+          "ma60": 30.93,
+          "volume_lots": 584417
+        },
+        {
+          "date": "2026-12-22",
+          "close": 24.16,
+          "trend": 30.67,
+          "upper1": 36.29,
+          "upper2": 42.93,
+          "lower1": 25.92,
+          "lower2": 21.9,
+          "ma60": 31.21,
+          "volume_lots": 380229
+        },
+        {
+          "date": "2026-12-18",
+          "close": 23.79,
+          "trend": 30.5,
+          "upper1": 36.09,
+          "upper2": 42.7,
+          "lower1": 25.78,
+          "lower2": 21.79,
+          "ma60": 31.45,
+          "volume_lots": 626877
+        },
+        {
+          "date": "2026-12-17",
+          "close": 23.74,
+          "trend": 30.46,
+          "upper1": 36.04,
+          "upper2": 42.64,
+          "lower1": 25.74,
+          "lower2": 21.76,
+          "ma60": 31.69,
+          "volume_lots": 481376
+        },
+        {
+          "date": "2026-12-16",
+          "close": 22.0,
+          "trend": 30.42,
+          "upper1": 35.99,
+          "upper2": 42.58,
+          "lower1": 25.71,
+          "lower2": 21.73,
+          "ma60": 31.92,
+          "volume_lots": 831585
+        },
+        {
+          "date": "2026-12-15",
+          "close": 21.15,
+          "trend": 30.38,
+          "upper1": 35.94,
+          "upper2": 42.53,
+          "lower1": 25.67,
+          "lower2": 21.7,
+          "ma60": 32.16,
+          "volume_lots": 441724
+        },
+        {
+          "date": "2026-12-14",
+          "close": 22.23,
+          "trend": 30.33,
+          "upper1": 35.89,
+          "upper2": 42.47,
+          "lower1": 25.64,
+          "lower2": 21.67,
+          "ma60": 32.4,
+          "volume_lots": 412865
+        },
+        {
+          "date": "2026-12-11",
+          "close": 21.6,
+          "trend": 30.21,
+          "upper1": 35.75,
+          "upper2": 42.3,
+          "lower1": 25.53,
+          "lower2": 21.58,
+          "ma60": 32.62,
+          "volume_lots": 806080
+        },
+        {
+          "date": "2026-12-10",
+          "close": 24.57,
+          "trend": 30.17,
+          "upper1": 35.7,
+          "upper2": 42.24,
+          "lower1": 25.5,
+          "lower2": 21.55,
+          "ma60": 32.85,
+          "volume_lots": 416831
+        },
+        {
+          "date": "2026-12-09",
+          "close": 24.15,
+          "trend": 30.13,
+          "upper1": 35.65,
+          "upper2": 42.18,
+          "lower1": 25.46,
+          "lower2": 21.52,
+          "ma60": 33.04,
+          "volume_lots": 355193
+        },
+        {
+          "date": "2026-12-08",
+          "close": 24.68,
+          "trend": 30.09,
+          "upper1": 35.6,
+          "upper2": 42.12,
+          "lower1": 25.43,
+          "lower2": 21.49,
+          "ma60": 33.26,
+          "volume_lots": 365098
+        },
+        {
+          "date": "2026-12-07",
+          "close": 24.7,
+          "trend": 30.05,
+          "upper1": 35.55,
+          "upper2": 42.07,
+          "lower1": 25.39,
+          "lower2": 21.46,
+          "ma60": 33.47,
+          "volume_lots": 706232
+        },
+        {
+          "date": "2026-12-04",
+          "close": 27.38,
+          "trend": 29.92,
+          "upper1": 35.41,
+          "upper2": 41.89,
+          "lower1": 25.29,
+          "lower2": 21.37,
+          "ma60": 33.68,
+          "volume_lots": 459178
+        },
+        {
+          "date": "2026-12-03",
+          "close": 29.02,
+          "trend": 29.88,
+          "upper1": 35.36,
+          "upper2": 41.84,
+          "lower1": 25.26,
+          "lower2": 21.35,
+          "ma60": 33.86,
+          "volume_lots": 359789
+        },
+        {
+          "date": "2026-12-02",
+          "close": 27.94,
+          "trend": 29.84,
+          "upper1": 35.31,
+          "upper2": 41.78,
+          "lower1": 25.22,
+          "lower2": 21.32,
+          "ma60": 33.98,
+          "volume_lots": 574756
+        },
+        {
+          "date": "2026-12-01",
+          "close": 28.34,
+          "trend": 29.8,
+          "upper1": 35.26,
+          "upper2": 41.72,
+          "lower1": 25.19,
+          "lower2": 21.29,
+          "ma60": 34.11,
+          "volume_lots": 534959
+        },
+        {
+          "date": "2026-11-30",
+          "close": 27.73,
+          "trend": 29.76,
+          "upper1": 35.22,
+          "upper2": 41.67,
+          "lower1": 25.15,
+          "lower2": 21.26,
+          "ma60": 34.24,
+          "volume_lots": 581566
+        },
+        {
+          "date": "2026-11-27",
+          "close": 25.4,
+          "trend": 29.64,
+          "upper1": 35.07,
+          "upper2": 41.5,
+          "lower1": 25.05,
+          "lower2": 21.17,
+          "ma60": 34.39,
+          "volume_lots": 447444
+        },
+        {
+          "date": "2026-11-26",
+          "close": 25.5,
+          "trend": 29.6,
+          "upper1": 35.02,
+          "upper2": 41.44,
+          "lower1": 25.02,
+          "lower2": 21.14,
+          "ma60": 34.57,
+          "volume_lots": 683742
+        }
+      ]
+    },
+    "rolling_10y": {
+      "mode": "rolling_10y",
+      "label": "近 10 年滾動（保守基準）",
+      "description": "自最新交易日前推 10 年（2016-12-24）起算，納入完整多空循環之保守軌道。",
+      "base_date": "2016-12-24",
+      "actual_start_date": "2016-12-26",
+      "x_current": 3652,
+      "sample_count": 2431,
+      "intercept": -0.00494067,
+      "slope": 0.00084585,
+      "daily_growth_factor": 1.000846,
+      "annualized_growth_pct": 36.2,
+      "r_squared": 0.9147,
+      "bands": {
+        "upper2": 30.59,
+        "upper1": 25.85,
+        "trend": 21.85,
+        "lower1": 18.46,
+        "lower2": 15.61
+      },
+      "distances_pct": {
+        "upper2": -23.31,
+        "upper1": -9.25,
+        "trend": 7.37,
+        "lower1": 27.09,
+        "lower2": 50.29
+      },
+      "zone": {
+        "key": "fair",
+        "label": "合理價值區（Lower 1 ～ Upper 1）",
+        "short": "合理區間",
+        "color": "#60a5fa",
+        "summary": "貼近長期對數成長軌道，建議維持紀律續抱，視大盤籌碼與資金節奏定期定額。"
+      },
+      "recent_days": [
+        {
+          "date": "2026-12-24",
+          "close": 23.46,
+          "trend": 21.85,
+          "upper1": 25.85,
+          "upper2": 30.59,
+          "lower1": 18.46,
+          "lower2": 15.61,
+          "ma60": 30.67,
+          "volume_lots": 327481
+        },
+        {
+          "date": "2026-12-23",
+          "close": 22.3,
+          "trend": 21.83,
+          "upper1": 25.83,
+          "upper2": 30.56,
+          "lower1": 18.45,
+          "lower2": 15.59,
+          "ma60": 30.93,
+          "volume_lots": 584417
+        },
+        {
+          "date": "2026-12-22",
+          "close": 24.16,
+          "trend": 21.81,
+          "upper1": 25.81,
+          "upper2": 30.54,
+          "lower1": 18.43,
+          "lower2": 15.58,
+          "ma60": 31.21,
+          "volume_lots": 380229
+        },
+        {
+          "date": "2026-12-18",
+          "close": 23.79,
+          "trend": 21.74,
+          "upper1": 25.72,
+          "upper2": 30.43,
+          "lower1": 18.37,
+          "lower2": 15.53,
+          "ma60": 31.45,
+          "volume_lots": 626877
+        },
+        {
+          "date": "2026-12-17",
+          "close": 23.74,
+          "trend": 21.72,
+          "upper1": 25.7,
+          "upper2": 30.41,
+          "lower1": 18.36,
+          "lower2": 15.51,
+          "ma60": 31.69,
+          "volume_lots": 481376
+        },
+        {
+          "date": "2026-12-16",
+          "close": 22.0,
+          "trend": 21.7,
+          "upper1": 25.68,
+          "upper2": 30.38,
+          "lower1": 18.34,
+          "lower2": 15.5,
+          "ma60": 31.92,
+          "volume_lots": 831585
+        },
+        {
+          "date": "2026-12-15",
+          "close": 21.15,
+          "trend": 21.68,
+          "upper1": 25.65,
+          "upper2": 30.36,
+          "lower1": 18.32,
+          "lower2": 15.49,
+          "ma60": 32.16,
+          "volume_lots": 441724
+        },
+        {
+          "date": "2026-12-14",
+          "close": 22.23,
+          "trend": 21.66,
+          "upper1": 25.63,
+          "upper2": 30.33,
+          "lower1": 18.31,
+          "lower2": 15.47,
+          "ma60": 32.4,
+          "volume_lots": 412865
+        },
+        {
+          "date": "2026-12-11",
+          "close": 21.6,
+          "trend": 21.61,
+          "upper1": 25.57,
+          "upper2": 30.25,
+          "lower1": 18.26,
+          "lower2": 15.43,
+          "ma60": 32.62,
+          "volume_lots": 806080
+        },
+        {
+          "date": "2026-12-10",
+          "close": 24.57,
+          "trend": 21.59,
+          "upper1": 25.55,
+          "upper2": 30.23,
+          "lower1": 18.25,
+          "lower2": 15.42,
+          "ma60": 32.85,
+          "volume_lots": 416831
+        },
+        {
+          "date": "2026-12-09",
+          "close": 24.15,
+          "trend": 21.57,
+          "upper1": 25.52,
+          "upper2": 30.2,
+          "lower1": 18.23,
+          "lower2": 15.41,
+          "ma60": 33.04,
+          "volume_lots": 355193
+        },
+        {
+          "date": "2026-12-08",
+          "close": 24.68,
+          "trend": 21.55,
+          "upper1": 25.5,
+          "upper2": 30.18,
+          "lower1": 18.22,
+          "lower2": 15.4,
+          "ma60": 33.26,
+          "volume_lots": 365098
+        },
+        {
+          "date": "2026-12-07",
+          "close": 24.7,
+          "trend": 21.54,
+          "upper1": 25.48,
+          "upper2": 30.15,
+          "lower1": 18.2,
+          "lower2": 15.38,
+          "ma60": 33.47,
+          "volume_lots": 706232
+        },
+        {
+          "date": "2026-12-04",
+          "close": 27.38,
+          "trend": 21.48,
+          "upper1": 25.42,
+          "upper2": 30.07,
+          "lower1": 18.16,
+          "lower2": 15.34,
+          "ma60": 33.68,
+          "volume_lots": 459178
+        },
+        {
+          "date": "2026-12-03",
+          "close": 29.02,
+          "trend": 21.46,
+          "upper1": 25.4,
+          "upper2": 30.05,
+          "lower1": 18.14,
+          "lower2": 15.33,
+          "ma60": 33.86,
+          "volume_lots": 359789
+        },
+        {
+          "date": "2026-12-02",
+          "close": 27.94,
+          "trend": 21.45,
+          "upper1": 25.37,
+          "upper2": 30.02,
+          "lower1": 18.12,
+          "lower2": 15.32,
+          "ma60": 33.98,
+          "volume_lots": 574756
+        },
+        {
+          "date": "2026-12-01",
+          "close": 28.34,
+          "trend": 21.43,
+          "upper1": 25.35,
+          "upper2": 30.0,
+          "lower1": 18.11,
+          "lower2": 15.3,
+          "ma60": 34.11,
+          "volume_lots": 534959
+        },
+        {
+          "date": "2026-11-30",
+          "close": 27.73,
+          "trend": 21.41,
+          "upper1": 25.33,
+          "upper2": 29.97,
+          "lower1": 18.09,
+          "lower2": 15.29,
+          "ma60": 34.24,
+          "volume_lots": 581566
+        },
+        {
+          "date": "2026-11-27",
+          "close": 25.4,
+          "trend": 21.35,
+          "upper1": 25.27,
+          "upper2": 29.9,
+          "lower1": 18.05,
+          "lower2": 15.25,
+          "ma60": 34.39,
+          "volume_lots": 447444
+        },
+        {
+          "date": "2026-11-26",
+          "close": 25.5,
+          "trend": 21.34,
+          "upper1": 25.25,
+          "upper2": 29.87,
+          "lower1": 18.03,
+          "lower2": 15.24,
+          "ma60": 34.57,
+          "volume_lots": 683742
+        }
+      ]
+    }
+  },
+  "indicators": {
+    "vix": {
+      "symbol": "^VIX",
+      "date": "2026-12-24",
+      "close": 15.41,
+      "prev_close": 15.68,
+      "change": -0.27,
+      "change_pct": -1.72,
+      "volume": 0,
+      "vol_ratio_20d": null,
+      "ma60": 20.4,
+      "ma60_dev_pct": -24.45,
+      "regime": {
+        "key": "normal",
+        "label": "正常偏低",
+        "color": "#60a5fa",
+        "hint": "市場情緒平穩"
+      }
+    },
+    "etf_ma60_dev": {
+      "symbol": "00631L 60MA",
+      "date": "2026-12-24",
+      "close": -23.52,
+      "ma60": 30.67,
+      "unit": "%",
+      "regime": {
+        "key": "low",
+        "label": "超跌區",
+        "color": "#34d399",
+        "hint": "-30%~-15%"
+      }
+    },
+    "tsmc_adr_premium": {
+      "symbol": "TSM vs 2330",
+      "date": "2026-12-24",
+      "close": 8.94,
+      "adr_usd": 350.13,
+      "adr_twd": 2309.46,
+      "tw_close": 2120.0,
+      "change": 0.08,
+      "change_pct": 0.08,
+      "unit": "%",
+      "regime": {
+        "key": "high",
+        "label": "正常強勢",
+        "color": "#60a5fa",
+        "hint": "5%~15% 資金偏好"
+      }
+    },
+    "sox": {
+      "symbol": "^SOX",
+      "date": "2026-12-24",
+      "close": 9801.91,
+      "prev_close": 9831.27,
+      "change": -29.36,
+      "change_pct": -0.3,
+      "volume": 0,
+      "vol_ratio_20d": null,
+      "ma60": 10430.47,
+      "ma60_dev_pct": -6.03,
+      "regime": {
+        "key": "low",
+        "label": "偏弱整理",
+        "color": "#34d399",
+        "hint": "-15%~-5%"
+      }
+    },
+    "tnx": {
+      "symbol": "^TNX",
+      "date": "2026-12-24",
+      "close": 5.02,
+      "prev_close": 5.03,
+      "change": -0.0,
+      "change_pct": -0.08,
+      "volume": 0,
+      "vol_ratio_20d": null,
+      "ma60": 5.03,
+      "ma60_dev_pct": -0.15,
+      "regime": {
+        "key": "danger",
+        "label": "高利率逆風",
+        "color": "#ef4444",
+        "hint": ">5% 資金排擠效應強"
+      }
+    },
+    "taiex": {
+      "symbol": "^TWII",
+      "date": "2026-12-24",
+      "close": 38040.02,
+      "prev_close": 37271.13,
+      "change": 768.89,
+      "change_pct": 2.06,
+      "volume": 0,
+      "vol_ratio_20d": null,
+      "ma60": 42644.99,
+      "ma60_dev_pct": -10.8,
+      "regime": {
+        "key": "normal",
+        "label": "量價常態",
+        "color": "#60a5fa",
+        "hint": "無異常爆量急殺"
+      }
+    },
+    "taiex_kd": {
+      "symbol": "^TWII KD(9,3,3)",
+      "date": "2026-12-24",
+      "close": 64.12,
+      "daily_k": 64.12,
+      "daily_d": 57.87,
+      "monthly_k": 60.82,
+      "monthly_d": 75.8,
+      "regime": {
+        "key": "normal",
+        "label": "中性區間",
+        "color": "#60a5fa",
+        "hint": "20~80 常態"
+      }
+    },
+    "usdtwd": {
+      "symbol": "TWD=X",
+      "date": "2026-12-24",
+      "close": 32.98,
+      "prev_close": 33.0779,
+      "change": -0.0979,
+      "change_pct": -0.3,
+      "volume": 0,
+      "vol_ratio_20d": null,
+      "ma60": 32.69,
+      "ma60_dev_pct": 0.89,
+      "regime": {
+        "key": "warn",
+        "label": "台幣偏弱",
+        "color": "#f59e0b",
+        "hint": "留意資金外流"
+      }
+    },
+    "tsmc": {
+      "symbol": "2330.TW",
+      "date": "2026-12-24",
+      "close": 2120.0,
+      "prev_close": 2065.0,
+      "change": 55.0,
+      "change_pct": 2.66,
+      "volume": 14446983,
+      "vol_ratio_20d": 0.44,
+      "ma60": 2273.98,
+      "ma60_dev_pct": -6.77,
+      "regime": {
+        "key": "low",
+        "label": "偏弱整理",
+        "color": "#34d399",
+        "hint": "-15%~-5%"
+      }
+    },
+    "tw_futures_oi": null,
+    "tw_inst_spot": {
+      "symbol": "TWSE:BFI82U",
+      "date": "2026-12-24",
+      "close": 223.79,
+      "foreign_net_b": 253.0,
+      "unit": "億元",
+      "source": "證交所",
+      "regime": {
+        "key": "bull",
+        "label": "三大法人買超",
+        "color": "#10b981",
+        "hint": "外資 +253.0 億"
+      }
+    },
+    "margin": {
+      "symbol": "TWSE:MI_MARGN",
+      "date": "2026-12-24",
+      "close": 4203.95,
+      "change": 1.65,
+      "unit": "億元",
+      "maintenance_ratio": null,
+      "source": "證交所",
+      "regime": {
+        "key": "normal",
+        "label": "融資常態",
+        "color": "#60a5fa",
+        "hint": "單日 +1.65 億"
+      }
+    },
+    "cnn_fg": {
+      "symbol": "CNN:FG",
+      "date": "2026-12-24",
+      "close": 52.9,
+      "change": 4.2,
+      "rating": "neutral",
+      "source": "CNN Markets",
+      "regime": {
+        "key": "normal",
+        "label": "中性",
+        "color": "#60a5fa",
+        "hint": "45~55"
+      }
+    }
+  },
+  "macro": {
+    "ndc_light": null,
+    "buffett": null,
+    "us_cpi": null,
+    "us_core_pce": null,
+    "fed_rate": null,
+    "us_m2": null,
+    "fed_walcl": null,
+    "aaii": {
+      "id": "AAII",
+      "label": "AAII 散戶多空差",
+      "date": "2026-12-24",
+      "value": 8.3,
+      "unit": "%",
+      "source": "AAII",
+      "regime": {
+        "key": "normal",
+        "label": "中性",
+        "color": "#60a5fa",
+        "hint": "多 41.5% / 空 33.2%"
+      }
+    }
+  }
 }
