@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>00631L 動態對數回歸儀表板</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131a2e;
+      --surface-2: #1a233d;
+      --border: #253052;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --up: #ef4444;       /* 台股慣例：紅漲 */
+      --down: #10b981;     /* 台股慣例：綠跌 */
+      --warn: #f59e0b;
+      --radius: 14px;
+    }
+    html[data-theme="light"] {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0284c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: 0.01em;
+    }
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button, .pill {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: var(--accent);
+      color: #0b1020;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .banner {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 960px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .kpi-val {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #0b1020;
+    }
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .chart-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    #mainChart {
+      width: 100%;
+      height: 410px;
+    }
+    /* 位階刻度條 */
+    .gauge-wrap {
+      margin: 14px 0 18px;
+    }
+    .gauge-track {
+      position: relative;
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981 0%, #34d399 25%, #60a5fa 50%, #f59e0b 75%, #ef4444 100%);
+      overflow: visible;
+    }
+    .gauge-marker {
+      position: absolute;
+      top: -5px;
+      width: 6px;
+      height: 24px;
+      border-radius: 4px;
+      background: #ffffff;
+      border: 2px solid #0b1020;
+      transform: translateX(-50%);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+    tr:last-child td { border-bottom: none; }
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .sim-grid label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .sim-grid input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .sim-result {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      font-size: 0.85rem;
+    }
+    .table-scroll {
+      overflow-x: auto;
+    }
+    footer {
+      margin-top: 22px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-wrap">
+        <h1>00631L 動態對數回歸儀表板</h1>
+        <div class="subtitle" id="updatedMeta">載入中...</div>
+      </div>
+      <div class="controls">
+        <button id="themeToggle" type="button">切換淺色</button>
+      </div>
+    </header>
+
+    <div class="banner" id="sampleBanner">
+      目前顯示的是初始範本數據（2026-12-24）。請至 GitHub 倉庫的 <strong>Actions</strong> 頁籤手動執行一次「每日更新 00631L 對數回歸數據」，系統即會抓取完整還原日線並精確重算 OLS 迴歸曲線。
+    </div>
+
+    <section class="grid-4">
+      <div class="card">
+        <div class="card-label">00631L 收盤價（元）</div>
+        <div class="kpi-val" id="kpiClose">--</div>
+        <div class="kpi-sub" id="kpiChange">--</div>
+      </div>
+      <div class="card">
+        <div class="card-label">動態核心趨勢線 Trend</div>
+        <div class="kpi-val" id="kpiTrend">--</div>
+        <div class="kpi-sub" id="kpiTrendDist">--</div>
+      </div>
+      <div class="card">
+        <div class="card-label">目前所在位階</div>
+        <div style="margin: 4px 0;"><span class="badge" id="kpiZoneBadge">--</span></div>
+        <div class="kpi-sub" id="kpiZoneLabel">--</div>
+      </div>
+      <div class="card">
+        <div class="card-label">成交量 / 年化斜率</div>
+        <div class="kpi-val" id="kpiVol">--</div>
+        <div class="kpi-sub" id="kpiR2">--</div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 16px;">
+      <div class="chart-header">
+        <div class="chart-title">還原日線與 5 軌道對數線性回歸通道</div>
+        <div class="controls">
+          <button class="range-btn" data-range="125">6個月</button>
+          <button class="range-btn" data-range="250">1年</button>
+          <button class="range-btn" data-range="500">2年</button>
+          <button class="range-btn active" data-range="all">全部</button>
+          <button id="scaleToggle" type="button">對數座標</button>
+        </div>
+      </div>
+      <div id="mainChart"></div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="chart-title">5 大評估位階與當前距離</div>
+        <div class="gauge-wrap">
+          <div class="gauge-track">
+            <div class="gauge-marker" id="gaugeMarker" style="left: 50%;"></div>
+          </div>
+          <div class="gauge-labels">
+            <span>Lower 2</span>
+            <span>Lower 1</span>
+            <span>Trend</span>
+            <span>Upper 1</span>
+            <span>Upper 2</span>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>位階</th>
+              <th>動態價位（元）</th>
+              <th>收盤距軌道</th>
+              <th>區間意義</th>
+            </tr>
+          </thead>
+          <tbody id="bandTable"></tbody>
+        </table>
+        <div class="sim-result" id="zoneSummary" style="margin-top: 12px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-title">個人現股部位試算</div>
+        <div class="subtitle">資料僅保存在你的瀏覽器本機，不會上傳至任何伺服器。</div>
+        <div class="sim-grid">
+          <div>
+            <label for="simShares">持有張數（張）</label>
+            <input id="simShares" type="number" min="0" step="1" value="10" />
+          </div>
+          <div>
+            <label for="simCost">平均成本（元）</label>
+            <input id="simCost" type="number" min="0" step="0.01" value="23.50" />
+          </div>
+        </div>
+        <div class="sim-result" id="simOutput">計算中...</div>
+      </div>
+    </section>
+
+    <section class="grid-4" id="macroCards"></section>
+
+    <section class="card">
+      <div class="chart-title" style="margin-bottom: 10px;">近期交易日明細</div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>還原收盤</th>
+              <th>Lower 2</th>
+              <th>Lower 1</th>
+              <th>Trend</th>
+              <th>Upper 1</th>
+              <th>成交量（張）</th>
+            </tr>
+          </thead>
+          <tbody id="recentTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      起算基準日：2022-11-30（x = 0）｜資料來源：Yahoo Finance 還原日線（每日台灣時間 14:35 透過 GitHub Actions 自動更新）｜本頁面僅供數據紀錄與模型觀察，不構成投資建議。
+    </footer>
+  </div>
+
+  <script>
+    const fmt = (n, d = 2) => (n === null || n === undefined || Number.isNaN(n)) ? '--' : Number(n).toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtPct = (n) => (n === null || n === undefined) ? '--' : `${n > 0 ? '+' : ''}${fmt(n, 2)}%`;
+
+    let chart = null;
+    let rawHistory = [];
+    let latestData = null;
+    let isLogScale = true;
+    let currentRange = 'all';
+
+    function renderChart() {
+      if (!chart || !rawHistory.length) return;
+      let sliced = rawHistory;
+      if (currentRange !== 'all') {
+        const count = Number(currentRange);
+        sliced = rawHistory.slice(-count);
+      }
+
+      const dates = sliced.map(d => d.date);
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const textColor = isDark ? '#cbd5e1' : '#334155';
+      const gridColor = isDark ? '#1e293b' : '#e2e8f0';
+
+      chart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: isDark ? '#0f172a' : '#ffffff',
+          borderColor: isDark ? '#334155' : '#cbd5e1',
+          textStyle: { color: textColor, fontSize: 12 },
+        },
+        legend: {
+          top: 0,
+          textStyle: { color: textColor, fontSize: 12 },
+        },
+        grid: { left: 52, right: 20, top: 38, bottom: 60 },
+        xAxis: {
+          type: 'category',
+          data: dates,
+          axisLabel: { color: textColor },
+          axisLine: { lineStyle: { color: gridColor } },
+        },
+        yAxis: {
+          type: isLogScale ? 'log' : 'value',
+          scale: true,
+          logBase: 10,
+          axisLabel: { color: textColor, formatter: v => Number(v).toFixed(0) },
+          splitLine: { lineStyle: { color: gridColor } },
+        },
+        dataZoom: [
+          { type: 'inside' },
+          { type: 'slider', height: 20, bottom: 16, textStyle: { color: textColor } },
+        ],
+        series: [
+          { name: '00631L 收盤', type: 'line', data: sliced.map(d => d.close), showSymbol: false, lineStyle: { width: 2.3, color: '#38bdf8' }, itemStyle: { color: '#38bdf8' }, z: 5 },
+          { name: 'Upper 2', type: 'line', data: sliced.map(d => d.upper2), showSymbol: false, lineStyle: { width: 1.2, type: 'dashed', color: '#ef4444' }, itemStyle: { color: '#ef4444' } },
+          { name: 'Upper 1', type: 'line', data: sliced.map(d => d.upper1), showSymbol: false, lineStyle: { width: 1.1, type: 'dotted', color: '#f59e0b' }, itemStyle: { color: '#f59e0b' } },
+          { name: 'Trend 核心線', type: 'line', data: sliced.map(d => d.trend), showSymbol: false, lineStyle: { width: 1.8, color: '#a78bfa' }, itemStyle: { color: '#a78bfa' } },
+          { name: 'Lower 1', type: 'line', data: sliced.map(d => d.lower1), showSymbol: false, lineStyle: { width: 1.1, type: 'dotted', color: '#34d399' }, itemStyle: { color: '#34d399' } },
+          { name: 'Lower 2', type: 'line', data: sliced.map(d => d.lower2), showSymbol: false, lineStyle: { width: 1.2, type: 'dashed', color: '#10b981' }, itemStyle: { color: '#10b981' } },
+        ],
+      }, true);
+    }
+
+    function updateSimulator() {
+      if (!latestData) return;
+      const sharesLots = Math.max(0, Number(document.getElementById('simShares').value) || 0);
+      const avgCost = Math.max(0, Number(document.getElementById('simCost').value) || 0);
+      localStorage.setItem('sim_00631l_shares', sharesLots);
+      localStorage.setItem('sim_00631l_cost', avgCost);
+
+      const close = latestData.quote.close;
+      const bands = latestData.regression.bands;
+      const units = sharesLots * 1000;
+      const marketVal = units * close;
+      const costVal = units * avgCost;
+      const pnl = marketVal - costVal;
+      const pnlPct = costVal > 0 ? pnl / costVal * 100 : 0;
+
+      const trendVal = units * bands.trend;
+      const u1Val = units * bands.upper1;
+      const l2Val = units * bands.lower2;
+
+      document.getElementById('simOutput').innerHTML = `
+        <div>目前市值：<strong>${fmt(marketVal, 0)} 元</strong>（未實現損益：<span class="${pnl >= 0 ? 'up' : 'down'}"><strong>${pnl >= 0 ? '+' : ''}${fmt(pnl, 0)} 元 / ${fmtPct(pnlPct)}</strong></span>）</div>
+        <div style="margin-top:6px;color:var(--muted);">
+          若回歸 <strong>Lower 2 (${fmt(bands.lower2)})</strong>：${fmt(l2Val, 0)} 元<br/>
+          若回歸 <strong>Trend (${fmt(bands.trend)})</strong>：${fmt(trendVal, 0)} 元（較目前 ${fmtPct(latestData.regression.distances_pct.trend * -1)}）<br/>
+          若達 <strong>Upper 1 (${fmt(bands.upper1)})</strong>：${fmt(u1Val, 0)} 元
+        </div>
+      `;
+    }
+
+    function renderAll(latest, history) {
+      latestData = latest;
+      rawHistory = history;
+
+      document.getElementById('updatedMeta').textContent = `資料日期：${latest.data_date} ｜ 最後更新：${latest.updated_at} ｜ x = ${latest.regression.x_current}`;
+      if (latest.is_seeded_sample) {
+        document.getElementById('sampleBanner').style.display = 'block';
+      }
+
+      const q = latest.quote;
+      const r = latest.regression;
+      const b = r.bands;
+      const dist = r.distances_pct;
+
+      document.getElementById('kpiClose').textContent = fmt(q.close);
+      const chgCls = q.change >= 0 ? 'up' : 'down';
+      document.getElementById('kpiChange').innerHTML = `<span class="${chgCls}">${q.change >= 0 ? '+' : ''}${fmt(q.change)} (${fmtPct(q.change_pct)})</span> ｜ 昨收 ${fmt(q.prev_close)}`;
+
+      document.getElementById('kpiTrend').textContent = fmt(b.trend);
+      document.getElementById('kpiTrendDist').textContent = `距趨勢線 ${fmtPct(dist.trend)} ｜ 季線乖離 ${q.ma60_dev_pct !== null ? fmtPct(q.ma60_dev_pct) : '--'}`;
+
+      const badge = document.getElementById('kpiZoneBadge');
+      badge.textContent = r.zone.short;
+      badge.style.background = r.zone.color;
+      document.getElementById('kpiZoneLabel').textContent = r.zone.label;
+
+      document.getElementById('kpiVol').textContent = `${fmt(q.volume_lots, 0)} 張`;
+      document.getElementById('kpiR2').textContent = `年化斜率 ${fmtPct(r.annualized_growth_pct)} ｜ R² = ${r.r_squared !== null ? fmt(r.r_squared, 4) : '待首次更新'}`;
+
+      // 刻度條定位 (Lower 2 -> 0%, Upper 2 -> 100%)
+      const pos = Math.max(0, Math.min(100, ((q.close - b.lower2) / (b.upper2 - b.lower2)) * 100));
+      document.getElementById('gaugeMarker').style.left = `${pos}%`;
+
+      const bandRows = [
+        ['Upper 2 (×1.4)', b.upper2, dist.upper2, '極端過熱區'],
+        ['Upper 1 (×1.1832)', b.upper1, dist.upper1, '相對偏高區'],
+        ['Trend 核心趨勢線', b.trend, dist.trend, '長期均值軌道'],
+        ['Lower 1 (÷1.1832)', b.lower1, dist.lower1, '相對低估區上緣'],
+        ['Lower 2 (÷1.4)', b.lower2, dist.lower2, '極端超跌線'],
+      ];
+      document.getElementById('bandTable').innerHTML = bandRows.map(([name, val, d, note]) => `
+        <tr>
+          <td><strong>${name}</strong></td>
+          <td>${fmt(val)}</td>
+          <td class="${d >= 0 ? 'up' : 'down'}">${fmtPct(d)}</td>
+          <td style="color:var(--muted);">${note}</td>
+        </tr>
+      `).join('');
+      document.getElementById('zoneSummary').innerHTML = `<strong>模型解讀：</strong>${r.zone.summary}`;
+
+      // 輔助指標卡
+      const indMeta = [
+        ['taiex', '加權指數 (^TWII)', 2],
+        ['tsmc', '台積電 (2330)', 0],
+        ['usdtwd', '美元兌台幣 (USD/TWD)', 3],
+        ['vix', 'VIX 恐慌指數', 2],
+      ];
+      document.getElementById('macroCards').innerHTML = indMeta.map(([key, title, dec]) => {
+        const item = latest.indicators?.[key];
+        if (!item) {
+          return `<div class="card"><div class="card-label">${title}</div><div class="kpi-val">--</div><div class="kpi-sub">尚無資料</div></div>`;
+        }
+        const cls = item.change >= 0 ? 'up' : 'down';
+        return `
+          <div class="card">
+            <div class="card-label">${title}</div>
+            <div class="kpi-val">${fmt(item.close, dec)}</div>
+            <div class="kpi-sub"><span class="${cls}">${item.change >= 0 ? '+' : ''}${fmt(item.change, dec)} (${fmtPct(item.change_pct)})</span> ｜ ${item.date}</div>
+          </div>
+        `;
+      }).join('');
+
+      // 近期明細
+      document.getElementById('recentTable').innerHTML = (latest.recent_days || []).map(d => `
+        <tr>
+          <td>${d.date}</td>
+          <td><strong>${fmt(d.close)}</strong></td>
+          <td>${fmt(d.lower2)}</td>
+          <td>${fmt(d.lower1)}</td>
+          <td>${fmt(d.trend)}</td>
+          <td>${fmt(d.upper1)}</td>
+          <td>${fmt(d.volume_lots, 0)}</td>
+        </tr>
+      `).join('');
+
+      updateSimulator();
+      renderChart();
+    }
+
+    async function init() {
+      chart = echarts.init(document.getElementById('mainChart'));
+      window.addEventListener('resize', () => chart.resize());
+
+      const savedShares = localStorage.getItem('sim_00631l_shares');
+      const savedCost = localStorage.getItem('sim_00631l_cost');
+      if (savedShares !== null) document.getElementById('simShares').value = savedShares;
+      if (savedCost !== null) document.getElementById('simCost').value = savedCost;
+      document.getElementById('simShares').addEventListener('input', updateSimulator);
+      document.getElementById('simCost').addEventListener('input', updateSimulator);
+
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentRange = btn.dataset.range;
+          renderChart();
+        });
+      });
+
+      document.getElementById('scaleToggle').addEventListener('click', (e) => {
+        isLogScale = !isLogScale;
+        e.target.textContent = isLogScale ? '對數座標' : '線性座標';
+        renderChart();
+      });
+
+      document.getElementById('themeToggle').addEventListener('click', (e) => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        e.target.textContent = next === 'dark' ? '切換淺色' : '切換深色';
+        renderChart();
+      });
+
+      try {
+        const ts = Date.now();
+        const [latestRes, historyRes] = await Promise.all([
+          fetch(`./data/latest.json?t=${ts}`),
+          fetch(`./data/history.json?t=${ts}`),
+        ]);
+        const latest = await latestRes.json();
+        const history = await historyRes.json();
+        renderAll(latest, history);
+      } catch (err) {
+        document.getElementById('updatedMeta').textContent = '無法讀取 JSON 數據，請確認透過 HTTP 伺服器或 GitHub Pages 開啟本頁面。';
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
