@@ -26,6 +26,9 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: 抓取最新行情並重算對數線性回歸
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
         run: python scripts/update_data.py
 
       - name: 提交並推送更新後的 JSON 數據
