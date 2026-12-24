@@ -1,0 +1,108 @@
+{
+  "updated_at": "2026-12-24 21:00:00 (TST)（初始範本數據，首次執行 Actions 後將自動替換為完整 OLS 真實序列）",
+  "data_date": "2026-12-24",
+  "symbol": "00631L",
+  "name": "元大台灣50正2",
+  "is_seeded_sample": true,
+  "quote": {
+    "close": 23.46,
+    "prev_close": 22.30,
+    "change": 1.16,
+    "change_pct": 5.20,
+    "open": 23.17,
+    "high": 23.73,
+    "low": 22.95,
+    "volume_lots": 327481,
+    "ma20": null,
+    "ma20_dev_pct": null,
+    "ma60": null,
+    "ma60_dev_pct": null
+  },
+  "regression": {
+    "base_date": "2022-11-30",
+    "x_current": 1483,
+    "sample_count": 990,
+    "intercept": 0.0,
+    "slope": 0.00067977,
+    "daily_growth_factor": 1.00068,
+    "annualized_growth_pct": 28.18,
+    "r_squared": null,
+    "bands": {
+      "upper2": 44.48,
+      "upper1": 37.59,
+      "trend": 31.77,
+      "lower1": 26.85,
+      "lower2": 22.69
+    },
+    "distances_pct": {
+      "upper2": -47.26,
+      "upper1": -37.60,
+      "trend": -26.16,
+      "lower1": -12.63,
+      "lower2": 3.37
+    },
+    "zone": {
+      "key": "low",
+      "label": "相對低估區（Lower 2 ～ Lower 1）",
+      "short": "相對低估",
+      "color": "#34d399",
+      "summary": "位於核心趨勢線下方低估帶，具中長期安全邊際，可維持現股核心配置並於回測時分批承接。"
+    }
+  },
+  "indicators": {
+    "taiex": {
+      "symbol": "^TWII",
+      "date": "2026-12-24",
+      "close": 38040.02,
+      "prev_close": 37271.13,
+      "change": 768.89,
+      "change_pct": 2.06,
+      "volume": 0,
+      "ma60": null,
+      "ma60_dev_pct": null
+    },
+    "tsmc": {
+      "symbol": "2330.TW",
+      "date": "2026-12-24",
+      "close": 2120.0,
+      "prev_close": 2065.0,
+      "change": 55.0,
+      "change_pct": 2.66,
+      "volume": 0,
+      "ma60": null,
+      "ma60_dev_pct": null
+    },
+    "usdtwd": {
+      "symbol": "TWD=X",
+      "date": "2026-12-24",
+      "close": 33.048,
+      "prev_close": 33.1336,
+      "change": -0.0856,
+      "change_pct": -0.26,
+      "volume": 0,
+      "ma60": null,
+      "ma60_dev_pct": null
+    },
+    "vix": {
+      "symbol": "^VIX",
+      "date": "2026-12-23",
+      "close": 16.11,
+      "prev_close": 17.35,
+      "change": -1.24,
+      "change_pct": -7.15,
+      "volume": 0,
+      "ma60": null,
+      "ma60_dev_pct": null
+    }
+  },
+  "recent_days": [
+    {"date": "2026-12-24", "close": 23.46, "trend": 31.77, "upper1": 37.59, "upper2": 44.48, "lower1": 26.85, "lower2": 22.69, "ma60": null, "volume_lots": 327481},
+    {"date": "2026-12-23", "close": 22.30, "trend": 31.75, "upper1": 37.57, "upper2": 44.45, "lower1": 26.83, "lower2": 22.68, "ma60": null, "volume_lots": 586903},
+    {"date": "2026-12-22", "close": 24.16, "trend": 31.73, "upper1": 37.54, "upper2": 44.42, "lower1": 26.82, "lower2": 22.66, "ma60": null, "volume_lots": 381517},
+    {"date": "2026-12-21", "close": 25.51, "trend": 31.71, "upper1": 37.52, "upper2": 44.39, "lower1": 26.80, "lower2": 22.65, "ma60": null, "volume_lots": 416046},
+    {"date": "2026-12-18", "close": 23.79, "trend": 31.64, "upper1": 37.44, "upper2": 44.30, "lower1": 26.74, "lower2": 22.60, "ma60": null, "volume_lots": 626500},
+    {"date": "2026-12-17", "close": 23.74, "trend": 31.62, "upper1": 37.42, "upper2": 44.27, "lower1": 26.73, "lower2": 22.59, "ma60": null, "volume_lots": 481347},
+    {"date": "2026-12-16", "close": 22.00, "trend": 31.60, "upper1": 37.39, "upper2": 44.24, "lower1": 26.71, "lower2": 22.57, "ma60": null, "volume_lots": 829900},
+    {"date": "2026-12-15", "close": 21.15, "trend": 31.58, "upper1": 37.36, "upper2": 44.21, "lower1": 26.69, "lower2": 22.56, "ma60": null, "volume_lots": 444000}
+  ]
+}
