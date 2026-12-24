@@ -1,22 +1,33 @@
 #!/usr/bin/env python3
 """
-自動抓取 00631L 還原日線與大盤指標，計算 2022-11-30 起算之動態對數線性回歸 (OLS)，
-並輸出 data/latest.json 與 data/history.json 供 GitHub Pages 前端讀取。
+自動抓取 00631L 還原日線、短線情緒/籌碼指標與中長線總經指標，
+計算雙模式動態對數線性回歸 (OLS)：
+  1. ai_era: 2022-11-30 起算（預設，AI 週期）
+  2. rolling_10y: 最新交易日往前滾動 10 年（保守基準）
+
+並輸出：
+  - data/latest.json
+  - data/history.json       (ai_era，保留舊版相容性)
+  - data/history_10y.json   (rolling_10y)
 """
 
 from __future__ import annotations
 
+import io
 import json
 import math
-from datetime import datetime, timezone, timedelta
+import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
+import requests
 import yfinance as yf
 
 # ====== 基本設定 ======
-BASE_DATE = pd.Timestamp("2022-11-30")  # ChatGPT 發布日 (x = 0)
+BASE_DATE_AI = pd.Timestamp("2022-11-30")  # ChatGPT 發布日 (x = 0)
 TARGET_SYMBOL = "00631L.TW"
 BAND_1 = math.sqrt(1.4)  # ≈ 1.1832159566
 BAND_2 = 1.4
@@ -27,44 +38,79 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 TZ_TW = timezone(timedelta(hours=8))
 
+HTTP_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/126.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/json,text/plain,*/*",
+}
 
-def fetch_close_series(symbol: str, start: str = "2022-11-25") -> pd.DataFrame:
-    """從 Yahoo Finance 取得還原收盤價與成交量。"""
-    df = yf.download(
-        symbol,
-        start=start,
-        auto_adjust=True,
-        progress=False,
-        threads=False,
-    )
+
+# ====== 通用工具 ======
+def calc_pct_dist(price: float, level: float) -> float:
+    return round((price - level) / level * 100.0, 2)
+
+
+def make_regime(key: str, label: str, color: str, hint: str = "") -> dict[str, str]:
+    return {"key": key, "label": label, "color": color, "hint": hint}
+
+
+def parse_number(raw: Any) -> float | None:
+    if raw is None:
+        return None
+    s = str(raw).strip().replace(",", "").replace("%", "").replace("+", "")
+    if s in ("", "-", "--", "N/A", "nan", "None"):
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def fetch_close_series(symbol: str, start: str = "2014-10-01") -> pd.DataFrame:
+    """從 Yahoo Finance 取得還原日線 OHLCV。"""
+    try:
+        df = yf.download(
+            symbol,
+            start=start,
+            auto_adjust=True,
+            progress=False,
+            threads=False,
+        )
+    except Exception as exc:
+        print(f"[WARN] yfinance 下載 {symbol} 失敗：{exc}")
+        return pd.DataFrame()
     if df is None or df.empty:
         return pd.DataFrame()
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = df.columns.get_level_values(0)
     df.index = pd.to_datetime(df.index).tz_localize(None)
     df = df.sort_index()
-    return df[["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Close"])
+    cols = [c for c in ["Open", "High", "Low", "Close", "Volume"] if c in df.columns]
+    if "Close" not in cols:
+        return pd.DataFrame()
+    return df[cols].dropna(subset=["Close"])
 
 
 def heal_split_discontinuity(close: pd.Series) -> pd.Series:
     """
     防護機制：若資料源在 1 拆 22（或任意大比例分割）當日尚未完整回溯還原，
-    偵測單日暴跌超過 70%（比例 < 0.3）或暴漲超過 250%（比例 > 3.5）的異常斷層並向後正規化。
+    偵測異常斷層並向後正規化。
     """
     vals = close.astype(float).to_numpy().copy()
+    if len(vals) < 2:
+        return pd.Series(vals, index=close.index, name=close.name)
     ratios = vals[1:] / vals[:-1]
     for i, r in enumerate(ratios):
         if r < 0.25 or r > 4.0:
-            # 異常斷層：將斷層前所有價格乘上比例 r，使前後連續
             vals[: i + 1] *= r
     return pd.Series(vals, index=close.index, name=close.name)
 
 
-def calc_pct_dist(price: float, level: float) -> float:
-    return round((price - level) / level * 100.0, 2)
-
-
-def classify_zone(price: float, bands: dict) -> dict:
+# ====== 回歸分類與計算 ======
+def classify_zone(price: float, bands: dict[str, float]) -> dict[str, str]:
     if price < bands["lower2"]:
         return {
             "key": "extreme_low",
@@ -106,70 +152,35 @@ def classify_zone(price: float, bands: dict) -> dict:
     }
 
 
-def fetch_indicator(symbol: str, days: int = 120) -> dict | None:
-    start = (datetime.now(TZ_TW) - timedelta(days=days)).strftime("%Y-%m-%d")
-    df = fetch_close_series(symbol, start=start)
-    if len(df) < 2:
-        return None
-    last = float(df["Close"].iloc[-1])
-    prev = float(df["Close"].iloc[-2])
-    chg = last - prev
-    chg_pct = chg / prev * 100.0 if prev else 0.0
-    ma60 = float(df["Close"].tail(60).mean()) if len(df) >= 20 else None
-    ma60_dev = (last - ma60) / ma60 * 100.0 if ma60 else None
-    return {
-        "symbol": symbol,
-        "date": df.index[-1].strftime("%Y-%m-%d"),
-        "close": round(last, 4 if symbol == "TWD=X" else 2),
-        "prev_close": round(prev, 4 if symbol == "TWD=X" else 2),
-        "change": round(chg, 4 if symbol == "TWD=X" else 2),
-        "change_pct": round(chg_pct, 2),
-        "volume": int(df["Volume"].iloc[-1]) if not pd.isna(df["Volume"].iloc[-1]) else 0,
-        "ma60": round(ma60, 2) if ma60 else None,
-        "ma60_dev_pct": round(ma60_dev, 2) if ma60_dev is not None else None,
-    }
+def compute_regression_mode(
+    full_df: pd.DataFrame,
+    base_date: pd.Timestamp,
+    mode_key: str,
+    label: str,
+    desc: str,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    df = full_df.loc[full_df.index >= base_date].copy()
+    if len(df) < 10:
+        raise RuntimeError(f"回歸模式 {mode_key} 有效樣本不足：{len(df)}")
 
-
-def main() -> None:
-    df = fetch_close_series(TARGET_SYMBOL, start="2022-11-25")
-    if df.empty:
-        raise RuntimeError(f"無法從 Yahoo Finance 取得 {TARGET_SYMBOL} 歷史資料")
-
-    # 僅保留 BASE_DATE (2022-11-30) 之後的交易日
-    df = df.loc[df.index >= BASE_DATE].copy()
-    raw_close = df["Close"].copy()
-    adj_close = heal_split_discontinuity(raw_close)
-    df["AdjClose"] = adj_close
-
-    # 計算 x = 距離 2022-11-30 的日曆天數
-    df["x"] = (df.index - BASE_DATE).days.astype(float)
+    df["x"] = (df.index - base_date).days.astype(float)
     df["ln_y"] = np.log(df["AdjClose"].astype(float))
 
-    # OLS 對數線性回歸: ln(y) = intercept + slope * x
     slope, intercept = np.polyfit(df["x"].to_numpy(), df["ln_y"].to_numpy(), 1)
     y_hat_ln = intercept + slope * df["x"].to_numpy()
     ss_res = float(np.sum((df["ln_y"].to_numpy() - y_hat_ln) ** 2))
     ss_tot = float(np.sum((df["ln_y"].to_numpy() - np.mean(df["ln_y"].to_numpy())) ** 2))
     r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else 0.0
 
-    # 動態軌道
     df["trend"] = np.exp(y_hat_ln)
     df["upper1"] = df["trend"] * BAND_1
     df["upper2"] = df["trend"] * BAND_2
     df["lower1"] = df["trend"] / BAND_1
     df["lower2"] = df["trend"] / BAND_2
     df["ma60"] = df["AdjClose"].rolling(60).mean()
-    df["ma20"] = df["AdjClose"].rolling(20).mean()
 
     latest_row = df.iloc[-1]
-    prev_row = df.iloc[-2] if len(df) >= 2 else latest_row
-    latest_date = df.index[-1].strftime("%Y-%m-%d")
     latest_close = float(latest_row["AdjClose"])
-    prev_close = float(prev_row["AdjClose"])
-    daily_chg = latest_close - prev_close
-    daily_chg_pct = daily_chg / prev_close * 100.0 if prev_close else 0.0
-    daily_vol_lots = int(round(float(latest_row["Volume"]) / 1000.0)) if not pd.isna(latest_row["Volume"]) else 0
-
     bands = {
         "upper2": round(float(latest_row["upper2"]), 2),
         "upper1": round(float(latest_row["upper1"]), 2),
@@ -179,38 +190,796 @@ def main() -> None:
     }
     distances = {k: calc_pct_dist(latest_close, v) for k, v in bands.items()}
     zone = classify_zone(latest_close, bands)
+    annual_growth_pct = (math.exp(float(slope) * 365.25) - 1.0) * 100.0
 
+    history: list[dict[str, Any]] = []
+    for idx, row in df.iterrows():
+        vol = row["Volume"] if "Volume" in row else 0
+        history.append(
+            {
+                "date": idx.strftime("%Y-%m-%d"),
+                "close": round(float(row["AdjClose"]), 2),
+                "trend": round(float(row["trend"]), 2),
+                "upper1": round(float(row["upper1"]), 2),
+                "upper2": round(float(row["upper2"]), 2),
+                "lower1": round(float(row["lower1"]), 2),
+                "lower2": round(float(row["lower2"]), 2),
+                "ma60": round(float(row["ma60"]), 2) if not pd.isna(row["ma60"]) else None,
+                "volume_lots": int(round(float(vol) / 1000.0)) if not pd.isna(vol) else 0,
+            }
+        )
+
+    summary = {
+        "mode": mode_key,
+        "label": label,
+        "description": desc,
+        "base_date": base_date.strftime("%Y-%m-%d"),
+        "actual_start_date": df.index[0].strftime("%Y-%m-%d"),
+        "x_current": int(latest_row["x"]),
+        "sample_count": int(len(df)),
+        "intercept": round(float(intercept), 8),
+        "slope": round(float(slope), 8),
+        "daily_growth_factor": round(math.exp(float(slope)), 6),
+        "annualized_growth_pct": round(annual_growth_pct, 2),
+        "r_squared": round(r2, 4),
+        "bands": bands,
+        "distances_pct": distances,
+        "zone": zone,
+        "recent_days": list(reversed(history[-20:])),
+    }
+    return summary, history
+
+
+# ====== KD 指標計算 ======
+def calc_kd(df: pd.DataFrame, n: int = 9) -> tuple[float | None, float | None, float | None]:
+    """計算標準台股 KD(9,3,3) 指標，回傳 (K, D, RSV)。"""
+    if df is None or len(df) < n + 2 or not {"High", "Low", "Close"}.issubset(df.columns):
+        return None, None, None
+    low_n = df["Low"].rolling(n).min()
+    high_n = df["High"].rolling(n).max()
+    denom = (high_n - low_n).replace(0, np.nan)
+    rsv = ((df["Close"] - low_n) / denom * 100.0).clip(0, 100)
+    k = 50.0
+    d = 50.0
+    last_rsv = None
+    for val in rsv.dropna():
+        last_rsv = float(val)
+        k = (2.0 / 3.0) * k + (1.0 / 3.0) * last_rsv
+        d = (2.0 / 3.0) * d + (1.0 / 3.0) * k
+    if last_rsv is None:
+        return None, None, None
+    return round(k, 2), round(d, 2), round(last_rsv, 2)
+
+
+# ====== 經驗值位階判定 ======
+def regime_vix(val: float) -> dict[str, str]:
+    if val < 15:
+        return make_regime("complacent", "過度樂觀", "#f59e0b", "波動極低，留意突發回檔")
+    if val < 20:
+        return make_regime("normal", "正常偏低", "#60a5fa", "市場情緒平穩")
+    if val < 30:
+        return make_regime("warn", "警戒升溫", "#f59e0b", "避險需求升高")
+    if val < 40:
+        return make_regime("fear", "高度恐慌", "#fb923c", "情緒顯著悲觀")
+    if val < 50:
+        return make_regime("extreme", "極端恐慌", "#10b981", "歷史罕見恐慌買點區")
+    return make_regime("extreme", "崩盤級恐慌 (>50)", "#10b981", "極端錯殺訊號")
+
+
+def regime_ma60_dev(val: float, is_leveraged: bool = False) -> dict[str, str]:
+    if is_leveraged:
+        if val <= -30:
+            return make_regime("extreme_low", "極端恐慌超跌", "#10b981", "<-30% 歷史急殺區")
+        if val <= -15:
+            return make_regime("low", "超跌區", "#34d399", "-30%~-15%")
+        if val <= 15:
+            return make_regime("normal", "常態區間", "#60a5fa", "-15%~+15%")
+        if val <= 25:
+            return make_regime("high", "偏熱區", "#f59e0b", "+15%~+25%")
+        return make_regime("extreme_high", "過熱警戒", "#ef4444", ">+25% 追高風險大")
+    if val <= -15:
+        return make_regime("extreme_low", "弱勢超跌", "#10b981", "<-15%")
+    if val <= -5:
+        return make_regime("low", "偏弱整理", "#34d399", "-15%~-5%")
+    if val <= 10:
+        return make_regime("normal", "中性健康", "#60a5fa", "-5%~+10%")
+    if val <= 20:
+        return make_regime("high", "強勢偏熱", "#f59e0b", "+10%~+20%")
+    return make_regime("extreme_high", "正乖離過熱", "#ef4444", ">+20%")
+
+
+def regime_usdtwd(val: float) -> dict[str, str]:
+    if val < 31.0:
+        return make_regime("strong", "台幣強勢", "#10b981", "資金偏流入")
+    if val < 32.5:
+        return make_regime("normal", "常態區間", "#60a5fa", "匯率中性")
+    if val < 33.5:
+        return make_regime("warn", "台幣偏弱", "#f59e0b", "留意資金外流")
+    return make_regime("danger", "貶值警戒", "#ef4444", "外資提款壓力高")
+
+
+def regime_tnx(val: float) -> dict[str, str]:
+    if val < 3.5:
+        return make_regime("low", "寬鬆友善", "#10b981", "有利科技股估值")
+    if val < 4.5:
+        return make_regime("normal", "中性區間", "#60a5fa", "市場可消化")
+    if val < 5.0:
+        return make_regime("warn", "估值壓力", "#f59e0b", "高利率壓抑成長股")
+    return make_regime("danger", "高利率逆風", "#ef4444", ">5% 資金排擠效應強")
+
+
+def regime_adr_premium(val: float) -> dict[str, str]:
+    if val < 0:
+        return make_regime("low", "ADR 折價偏冷", "#34d399", "美股端偏保守")
+    if val < 5:
+        return make_regime("normal", "溫和溢價", "#60a5fa", "0%~5% 常態")
+    if val < 15:
+        return make_regime("high", "正常強勢", "#60a5fa", "5%~15% 資金偏好")
+    return make_regime("warn", "溢價偏高", "#f59e0b", ">15% 留意套利與利多鈍化")
+
+
+def regime_taiex(chg: float, vol_ratio: float | None) -> dict[str, str]:
+    if chg <= -1000:
+        return make_regime("extreme_low", "千點崩跌", "#10b981", "單日跌≥1000點恐慌訊號")
+    if vol_ratio is not None and vol_ratio >= 1.5 and chg < 0:
+        return make_regime("warn", "爆量下殺", "#fb923c", f"量能為20日均量 {vol_ratio:.2f}x")
+    if vol_ratio is not None and vol_ratio >= 1.5 and chg >= 0:
+        return make_regime("high", "爆量上攻", "#f59e0b", f"量能為20日均量 {vol_ratio:.2f}x")
+    return make_regime("normal", "量價常態", "#60a5fa", "無異常爆量急殺")
+
+
+def regime_kd(daily_k: float | None, monthly_k: float | None) -> dict[str, str]:
+    if daily_k is None:
+        return make_regime("na", "暫無資料", "#64748b", "")
+    if daily_k < 20 and (monthly_k is not None and monthly_k < 25):
+        return make_regime("extreme_low", "日/月雙低檔超賣", "#10b981", "極具中長期價值區")
+    if daily_k < 20:
+        return make_regime("low", "日線超賣 (<20)", "#34d399", "短線醞釀反彈")
+    if daily_k > 80 and (monthly_k is not None and monthly_k > 80):
+        return make_regime("extreme_high", "日/月雙高檔過熱", "#ef4444", "追價風險偏高")
+    if daily_k > 80:
+        return make_regime("high", "日線高檔 (>80)", "#f59e0b", "留意震盪拉回")
+    return make_regime("normal", "中性區間", "#60a5fa", "20~80 常態")
+
+
+def regime_futures_oi(net_oi: float) -> dict[str, str]:
+    if net_oi > 0:
+        return make_regime("bull", "淨多單偏多", "#60a5fa", "外資期貨偏多操作")
+    if net_oi >= -30000:
+        return make_regime("normal", "溫和避險", "#60a5fa", "0 ~ -3萬口")
+    if net_oi >= -60000:
+        return make_regime("warn", "空單警戒", "#f59e0b", "-3萬 ~ -6萬口")
+    if net_oi >= -80000:
+        return make_regime("high", "空單高壓", "#fb923c", "-6萬 ~ -8萬口")
+    return make_regime("danger", "極端空單牆", "#ef4444", "逾 8 萬口，反彈易遇壓")
+
+
+def regime_margin_ratio(ratio: float) -> dict[str, str]:
+    if ratio < 130:
+        return make_regime("extreme_low", "斷頭清洗尾聲", "#10b981", "<130% 恐慌極值")
+    if ratio < 140:
+        return make_regime("low", "斷頭警戒 (<140%)", "#34d399", "追繳壓力升溫")
+    if ratio <= 160:
+        return make_regime("normal", "常態水位", "#60a5fa", "140%~160%")
+    return make_regime("warn", "槓桿偏熱", "#f59e0b", ">160% 融資擁擠")
+
+
+def regime_cnn_fg(score: float) -> dict[str, str]:
+    if score < 25:
+        return make_regime("extreme_low", "極度恐慌 (<25)", "#10b981", "反向買點觀察區")
+    if score < 45:
+        return make_regime("low", "恐慌", "#34d399", "25~45")
+    if score <= 55:
+        return make_regime("normal", "中性", "#60a5fa", "45~55")
+    if score <= 75:
+        return make_regime("high", "貪婪", "#f59e0b", "55~75")
+    return make_regime("extreme_high", "極度貪婪 (>75)", "#ef4444", "留意過熱修正")
+
+
+def regime_cpi_pce(yoy: float) -> dict[str, str]:
+    if yoy <= 2.2:
+        return make_regime("low", "達標溫和", "#10b981", "貼近 Fed 2% 目標")
+    if yoy <= 3.0:
+        return make_regime("normal", "溫和可控", "#60a5fa", "2.2%~3.0%")
+    if yoy <= 4.0:
+        return make_regime("warn", "通膨黏著", "#f59e0b", "3.0%~4.0%")
+    return make_regime("danger", "高通膨壓力", "#ef4444", ">4.0% 限制降息空間")
+
+
+def regime_fedfunds(rate: float) -> dict[str, str]:
+    if rate < 2.5:
+        return make_regime("low", "低利率寬鬆", "#10b981", "資金環境友善")
+    if rate < 4.0:
+        return make_regime("normal", "中性利率", "#60a5fa", "2.5%~4.0%")
+    if rate < 5.0:
+        return make_regime("warn", "限制性偏高", "#f59e0b", "4.0%~5.0%")
+    return make_regime("danger", "高利率緊縮", "#ef4444", "≥5.0% 估值壓力大")
+
+
+def regime_m2_yoy(yoy: float) -> dict[str, str]:
+    if yoy < 0:
+        return make_regime("warn", "流動性收縮", "#f59e0b", "YoY < 0%")
+    if yoy < 5:
+        return make_regime("normal", "溫和擴張", "#60a5fa", "0%~5%")
+    if yoy < 10:
+        return make_regime("bull", "流動性充沛", "#10b981", "5%~10%")
+    return make_regime("high", "資金氾濫", "#f59e0b", ">10% 留意通膨")
+
+
+def regime_ndc_score(score: float) -> dict[str, str]:
+    if score <= 16:
+        return make_regime("extreme_low", "藍燈（低迷）", "#10b981", "9~16 分，長線買點")
+    if score <= 22:
+        return make_regime("low", "黃藍燈（趨弱）", "#34d399", "17~22 分")
+    if score <= 31:
+        return make_regime("normal", "綠燈（穩定）", "#60a5fa", "23~31 分")
+    if score <= 37:
+        return make_regime("warn", "黃紅燈（趨熱）", "#f59e0b", "32~37 分")
+    return make_regime("danger", "紅燈（熱絡）", "#ef4444", "38~45 分，居高思危")
+
+
+def regime_buffett(val: float) -> dict[str, str]:
+    if val < 100:
+        return make_regime("extreme_low", "明顯低估", "#10b981", "<100%")
+    if val < 130:
+        return make_regime("low", "合理偏低 (<130%)", "#34d399", "對應筆記基準線")
+    if val < 160:
+        return make_regime("normal", "合理偏高", "#60a5fa", "130%~160%")
+    if val < 200:
+        return make_regime("warn", "顯著高估", "#f59e0b", "160%~200%")
+    return make_regime("danger", "極端高估", "#ef4444", ">200%")
+
+
+# ====== 行情與外部資料抓取 ======
+def fetch_indicator(symbol: str, days: int = 180) -> tuple[dict[str, Any] | None, pd.DataFrame]:
+    start = (datetime.now(TZ_TW) - timedelta(days=days)).strftime("%Y-%m-%d")
+    df = fetch_close_series(symbol, start=start)
+    if len(df) < 2:
+        return None, df
+    last = float(df["Close"].iloc[-1])
+    prev = float(df["Close"].iloc[-2])
+    chg = last - prev
+    chg_pct = chg / prev * 100.0 if prev else 0.0
+    ma60 = float(df["Close"].tail(60).mean()) if len(df) >= 20 else None
+    ma60_dev = (last - ma60) / ma60 * 100.0 if ma60 else None
+    vol_last = float(df["Volume"].iloc[-1]) if "Volume" in df.columns and not pd.isna(df["Volume"].iloc[-1]) else 0.0
+    vol_ma20 = None
+    vol_ratio = None
+    if "Volume" in df.columns and len(df) >= 21:
+        prev_vols = df["Volume"].iloc[-21:-1].dropna()
+        if len(prev_vols) >= 10 and prev_vols.mean() > 0:
+            vol_ma20 = float(prev_vols.mean())
+            if vol_last > 0:
+                vol_ratio = round(vol_last / vol_ma20, 2)
+    decimals = 4 if symbol == "TWD=X" else 2
+    item = {
+        "symbol": symbol,
+        "date": df.index[-1].strftime("%Y-%m-%d"),
+        "close": round(last, decimals),
+        "prev_close": round(prev, decimals),
+        "change": round(chg, decimals),
+        "change_pct": round(chg_pct, 2),
+        "volume": int(vol_last),
+        "vol_ratio_20d": vol_ratio,
+        "ma60": round(ma60, 2) if ma60 is not None else None,
+        "ma60_dev_pct": round(ma60_dev, 2) if ma60_dev is not None else None,
+    }
+    return item, df
+
+
+def fetch_taifex_foreign_oi() -> dict[str, Any] | None:
+    """嘗試從期交所官方 OpenAPI 抓取外資臺股期貨（TX）未平倉淨口數。"""
+    urls = [
+        "https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsByTheDate",
+    ]
+    for url in urls:
+        try:
+            resp = requests.get(url, headers=HTTP_HEADERS, timeout=15)
+            resp.raise_for_status()
+            rows = resp.json()
+            if not isinstance(rows, list) or not rows:
+                continue
+            tx_rows = []
+            for r in rows:
+                name = str(r.get("ContractCode", "") or r.get("商品名稱", "")).strip()
+                ident = str(r.get("Item", "") or r.get("身分別", "")).strip()
+                if name in ("TX", "臺股期貨") and ("外資" in ident or "Foreign" in ident):
+                    tx_rows.append(r)
+            if not tx_rows:
+                continue
+            tx_rows.sort(key=lambda x: str(x.get("Date", "")), reverse=True)
+            row = tx_rows[0]
+            date_raw = str(row.get("Date", "")).strip()
+            if len(date_raw) == 8 and date_raw.isdigit():
+                date_str = f"{date_raw[:4]}-{date_raw[4:6]}-{date_raw[6:]}"
+            else:
+                date_str = date_raw
+            net_oi = parse_number(
+                row.get("OpenInterest(Net)", row.get("NetOpenInterest", row.get("多空未平倉口數淨額")))
+            )
+            if net_oi is None:
+                continue
+            net_oi_int = int(round(net_oi))
+            return {
+                "symbol": "TAIFEX:TX",
+                "date": date_str,
+                "close": net_oi_int,
+                "change": None,
+                "change_pct": None,
+                "unit": "口",
+                "source": "期交所 OpenAPI",
+                "regime": regime_futures_oi(net_oi_int),
+            }
+        except Exception as exc:
+            print(f"[WARN] 期交所外資期貨淨空單抓取失敗：{exc}")
+    return None
+
+
+def fetch_twse_spot_inst() -> dict[str, Any] | None:
+    """從證交所抓取最近一個交易日三大法人現貨買賣超（億元）。"""
+    try:
+        url = "https://www.twse.com.tw/rwd/zh/fund/BFI82U?response=json"
+        resp = requests.get(url, headers=HTTP_HEADERS, timeout=15)
+        resp.raise_for_status()
+        data = resp.json()
+        if data.get("stat") != "OK" or not data.get("data"):
+            return None
+        date_raw = str(data.get("date", ""))
+        date_str = f"{date_raw[:4]}-{date_raw[4:6]}-{date_raw[6:]}" if len(date_raw) == 8 else date_raw
+        foreign_net = None
+        total_net = None
+        for row in data["data"]:
+            name = str(row[0]).strip()
+            val = parse_number(row[3])
+            if val is None:
+                continue
+            if "外資及陸資(不含外資自營商)" in name:
+                foreign_net = round(val / 1e8, 2)
+            elif name == "合計":
+                total_net = round(val / 1e8, 2)
+        if total_net is None:
+            return None
+        reg = (
+            make_regime("bull", "三大法人買超", "#10b981", f"外資 {foreign_net:+.1f} 億" if foreign_net is not None else "")
+            if total_net >= 0
+            else make_regime("danger", "三大法人賣超", "#ef4444", f"外資 {foreign_net:+.1f} 億" if foreign_net is not None else "")
+        )
+        return {
+            "symbol": "TWSE:BFI82U",
+            "date": date_str,
+            "close": total_net,
+            "foreign_net_b": foreign_net,
+            "unit": "億元",
+            "source": "證交所",
+            "regime": reg,
+        }
+    except Exception as exc:
+        print(f"[WARN] 證交所三大法人買賣超抓取失敗：{exc}")
+        return None
+
+
+def fetch_twse_margin() -> dict[str, Any] | None:
+    """從證交所 MI_MARGN 抓取上市融資餘額（億元）。"""
+    try:
+        url = "https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?response=json&selectType=MS"
+        resp = requests.get(url, headers=HTTP_HEADERS, timeout=15)
+        resp.raise_for_status()
+        data = resp.json()
+        if data.get("stat") != "OK":
+            return None
+        date_raw = str(data.get("date", ""))
+        date_str = f"{date_raw[:4]}-{date_raw[4:6]}-{date_raw[6:]}" if len(date_raw) == 8 else date_raw
+        tables = data.get("tables") or []
+        summary_rows = []
+        for t in tables:
+            if "信用交易統計" in str(t.get("title", "")):
+                summary_rows = t.get("data") or []
+                break
+        if not summary_rows:
+            return None
+        balance_yi = None
+        diff_yi = None
+        for row in summary_rows:
+            name = str(row[0]).strip()
+            if "融資金額" in name:
+                prev_k = parse_number(row[4])
+                curr_k = parse_number(row[5])
+                if curr_k is not None:
+                    balance_yi = round(curr_k / 1e5, 2)  # 仟元 -> 億元
+                if curr_k is not None and prev_k is not None:
+                    diff_yi = round((curr_k - prev_k) / 1e5, 2)
+                break
+        if balance_yi is None:
+            return None
+        reg = make_regime(
+            "normal" if (diff_yi is None or abs(diff_yi) < 50) else ("low" if diff_yi < -50 else "warn"),
+            "融資單日劇減" if (diff_yi is not None and diff_yi <= -50) else ("融資急增" if (diff_yi is not None and diff_yi >= 50) else "融資常態"),
+            "#10b981" if (diff_yi is not None and diff_yi <= -50) else ("#f59e0b" if (diff_yi is not None and diff_yi >= 50) else "#60a5fa"),
+            f"單日 {diff_yi:+.2f} 億" if diff_yi is not None else "",
+        )
+        return {
+            "symbol": "TWSE:MI_MARGN",
+            "date": date_str,
+            "close": balance_yi,
+            "change": diff_yi,
+            "unit": "億元",
+            "maintenance_ratio": None,
+            "source": "證交所",
+            "regime": reg,
+        }
+    except Exception as exc:
+        print(f"[WARN] 證交所融資餘額抓取失敗：{exc}")
+        return None
+
+
+def fetch_margin_maintenance_ratio() -> float | None:
+    """彈性嘗試抓取大盤融資維持率（第三方頁面改版或阻擋時自動略過）。"""
+    try:
+        url = "https://www.macromicro.me/charts/45071/taiwan-margin-maintenance-ratio"
+        resp = requests.get(url, headers=HTTP_HEADERS, timeout=10)
+        if resp.status_code != 200:
+            return None
+        m = re.search(r'"stat"\s*:\s*([12]\d{2}\.\d+)', resp.text)
+        if m:
+            val = float(m.group(1))
+            if 100 <= val <= 250:
+                return round(val, 2)
+    except Exception:
+        pass
+    return None
+
+
+def fetch_cnn_fear_greed() -> dict[str, Any] | None:
+    """彈性嘗試抓取 CNN Fear & Greed Index。"""
+    try:
+        url = "https://production.dataviz.cnn.io/index/fearandgreed/graphdata"
+        headers = {**HTTP_HEADERS, "Referer": "https://edition.cnn.com/markets/fear-and-greed"}
+        resp = requests.get(url, headers=headers, timeout=12)
+        if resp.status_code != 200:
+            print(f"[WARN] CNN Fear & Greed 回傳 HTTP {resp.status_code}")
+            return None
+        data = resp.json()
+        fg = data.get("fear_and_greed") or {}
+        score = parse_number(fg.get("score"))
+        prev = parse_number(fg.get("previous_close"))
+        if score is None:
+            return None
+        score = round(score, 1)
+        chg = round(score - prev, 1) if prev is not None else None
+        ts_raw = str(fg.get("timestamp", ""))[:10]
+        return {
+            "symbol": "CNN:FG",
+            "date": ts_raw or datetime.now(TZ_TW).strftime("%Y-%m-%d"),
+            "close": score,
+            "change": chg,
+            "rating": fg.get("rating", ""),
+            "source": "CNN Markets",
+            "regime": regime_cnn_fg(score),
+        }
+    except Exception as exc:
+        print(f"[WARN] CNN Fear & Greed 抓取失敗：{exc}")
+        return None
+
+
+# ====== 中長線總經（FRED 免金鑰 CSV + 彈性來源） ======
+def fetch_fred_series(series_id: str) -> pd.Series:
+    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
+    resp = requests.get(url, headers=HTTP_HEADERS, timeout=15)
+    resp.raise_for_status()
+    df = pd.read_csv(io.StringIO(resp.text))
+    date_col = df.columns[0]
+    val_col = df.columns[1]
+    df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
+    df[val_col] = pd.to_numeric(df[val_col], errors="coerce")
+    s = df.dropna(subset=[date_col, val_col]).set_index(date_col)[val_col].sort_index()
+    return s
+
+
+def fetch_fred_yoy(series_id: str, label: str, regime_fn) -> dict[str, Any] | None:
+    try:
+        s = fetch_fred_series(series_id)
+        if len(s) < 13:
+            return None
+        latest_val = float(s.iloc[-1])
+        prev_year_val = float(s.iloc[-13])
+        yoy = round((latest_val / prev_year_val - 1.0) * 100.0, 2)
+        prev_yoy = None
+        if len(s) >= 14:
+            prev_yoy = round((float(s.iloc[-2]) / float(s.iloc[-14]) - 1.0) * 100.0, 2)
+        return {
+            "id": series_id,
+            "label": label,
+            "date": s.index[-1].strftime("%Y-%m-%d"),
+            "value": yoy,
+            "prev_value": prev_yoy,
+            "unit": "%",
+            "source": "FRED",
+            "regime": regime_fn(yoy),
+        }
+    except Exception as exc:
+        print(f"[WARN] FRED {series_id} 抓取失敗：{exc}")
+        return None
+
+
+def fetch_fred_latest(series_id: str, label: str, unit: str, scale: float = 1.0, regime_fn=None) -> dict[str, Any] | None:
+    try:
+        s = fetch_fred_series(series_id)
+        if s.empty:
+            return None
+        val = round(float(s.iloc[-1]) * scale, 2)
+        prev_val = round(float(s.iloc[-2]) * scale, 2) if len(s) >= 2 else None
+        reg = regime_fn(val) if regime_fn else make_regime("normal", "最新觀測", "#60a5fa", "")
+        if series_id == "WALCL" and prev_val is not None:
+            diff = round(val - prev_val, 3)
+            if diff < 0:
+                reg = make_regime("warn", "縮表進行中", "#f59e0b", f"週變動 {diff:+.3f} 兆")
+            elif diff > 0:
+                reg = make_regime("low", "擴表放水", "#10b981", f"週變動 {diff:+.3f} 兆")
+            else:
+                reg = make_regime("normal", "持平", "#60a5fa", "")
+        return {
+            "id": series_id,
+            "label": label,
+            "date": s.index[-1].strftime("%Y-%m-%d"),
+            "value": val,
+            "prev_value": prev_val,
+            "unit": unit,
+            "source": "FRED",
+            "regime": reg,
+        }
+    except Exception as exc:
+        print(f"[WARN] FRED {series_id} 抓取失敗：{exc}")
+        return None
+
+
+def fetch_ndc_business_light() -> dict[str, Any] | None:
+    """彈性嘗試從國發會景氣指標查詢系統取得最新景氣燈號分數。"""
+    try:
+        url = "https://index.ndc.gov.tw/n/json/data/eco/indicators"
+        resp = requests.get(url, headers=HTTP_HEADERS, timeout=12)
+        if resp.status_code != 200:
+            return None
+        data = resp.json()
+        line_data = data.get("line", {}).get("12", {}).get("data") or []
+        if not line_data:
+            return None
+        last = line_data[-1]
+        score = parse_number(last.get("y"))
+        date_str = str(last.get("x", ""))
+        if score is None:
+            return None
+        return {
+            "id": "NDC:LIGHT",
+            "label": "國發會景氣燈號",
+            "date": date_str,
+            "value": int(round(score)),
+            "unit": "分",
+            "source": "國發會",
+            "regime": regime_ndc_score(score),
+        }
+    except Exception as exc:
+        print(f"[WARN] 國發會景氣燈號抓取失敗：{exc}")
+        return None
+
+
+def fetch_buffett_indicator() -> dict[str, Any] | None:
+    """以 FRED 美股總市值/GDP（DDDM01USA156NWDB）或 Wilshire/GDP 估算巴菲特指數。"""
+    item = fetch_fred_latest("DDDM01USA156NWDB", "巴菲特指數 (美股/GDP)", "%", 1.0, regime_buffett)
+    if item:
+        return item
+    try:
+        w = fetch_fred_series("NCBEILQ027S")  # Corporate Equities (Millions)
+        gdp = fetch_fred_series("GDP")  # Billions
+        if not w.empty and not gdp.empty:
+            ratio = round((float(w.iloc[-1]) / 1000.0) / float(gdp.iloc[-1]) * 100.0, 1)
+            return {
+                "id": "BUFFETT_EST",
+                "label": "巴菲特指數 (美股/GDP 估算)",
+                "date": w.index[-1].strftime("%Y-%m-%d"),
+                "value": ratio,
+                "unit": "%",
+                "source": "FRED 估算",
+                "regime": regime_buffett(ratio),
+            }
+    except Exception as exc:
+        print(f"[WARN] 巴菲特指數估算失敗：{exc}")
+    return None
+
+
+def fetch_aaii_sentiment() -> dict[str, Any] | None:
+    """彈性嘗試抓取 AAII 散戶多空比。"""
+    try:
+        url = "https://www.aaii.com/sentimentsurvey/sent_results"
+        resp = requests.get(url, headers=HTTP_HEADERS, timeout=12)
+        if resp.status_code != 200:
+            return None
+        matches = re.findall(r"(\d{1,2}\.\d)%", resp.text)
+        if len(matches) >= 3:
+            bull, neutral, bear = float(matches[0]), float(matches[1]), float(matches[2])
+            spread = round(bull - bear, 1)
+            reg = (
+                make_regime("extreme_low", "極度悲觀", "#10b981", f"多 {bull}% / 空 {bear}%")
+                if spread <= -20
+                else (
+                    make_regime("extreme_high", "極度樂觀", "#ef4444", f"多 {bull}% / 空 {bear}%")
+                    if spread >= 25
+                    else make_regime("normal", "中性", "#60a5fa", f"多 {bull}% / 空 {bear}%")
+                )
+            )
+            return {
+                "id": "AAII",
+                "label": "AAII 散戶多空差",
+                "date": datetime.now(TZ_TW).strftime("%Y-%m-%d"),
+                "value": spread,
+                "unit": "%",
+                "source": "AAII",
+                "regime": reg,
+            }
+    except Exception as exc:
+        print(f"[WARN] AAII 抓取失敗：{exc}")
+    return None
+
+
+def main() -> None:
+    # 1. 抓取 00631L.TW 完整歷史（自 2014 上市起）
+    df = fetch_close_series(TARGET_SYMBOL, start="2014-10-01")
+    if df.empty:
+        raise RuntimeError(f"無法從 Yahoo Finance 取得 {TARGET_SYMBOL} 歷史資料")
+
+    raw_close = df["Close"].copy()
+    df["AdjClose"] = heal_split_discontinuity(raw_close)
+    df["ma60"] = df["AdjClose"].rolling(60).mean()
+    df["ma20"] = df["AdjClose"].rolling(20).mean()
+
+    latest_row = df.iloc[-1]
+    prev_row = df.iloc[-2] if len(df) >= 2 else latest_row
+    latest_ts = df.index[-1]
+    latest_date = latest_ts.strftime("%Y-%m-%d")
+    latest_close = float(latest_row["AdjClose"])
+    prev_close = float(prev_row["AdjClose"])
+    daily_chg = latest_close - prev_close
+    daily_chg_pct = daily_chg / prev_close * 100.0 if prev_close else 0.0
+    daily_vol_lots = int(round(float(latest_row["Volume"]) / 1000.0)) if not pd.isna(latest_row["Volume"]) else 0
     ma60_val = float(latest_row["ma60"]) if not pd.isna(latest_row["ma60"]) else None
     ma20_val = float(latest_row["ma20"]) if not pd.isna(latest_row["ma20"]) else None
+    ma60_dev = calc_pct_dist(latest_close, ma60_val) if ma60_val else None
 
-    # 歷史完整序列 (供互動式圖表繪製)
-    history = []
-    for idx, row in df.iterrows():
-        history.append({
-            "date": idx.strftime("%Y-%m-%d"),
-            "close": round(float(row["AdjClose"]), 2),
-            "trend": round(float(row["trend"]), 2),
-            "upper1": round(float(row["upper1"]), 2),
-            "upper2": round(float(row["upper2"]), 2),
-            "lower1": round(float(row["lower1"]), 2),
-            "lower2": round(float(row["lower2"]), 2),
-            "ma60": round(float(row["ma60"]), 2) if not pd.isna(row["ma60"]) else None,
-            "volume_lots": int(round(float(row["Volume"]) / 1000.0)) if not pd.isna(row["Volume"]) else 0,
-        })
+    # 2. 雙模式對數線性回歸
+    rolling_10y_start = latest_ts - pd.DateOffset(years=10)
+    reg_ai, hist_ai = compute_regression_mode(
+        df,
+        BASE_DATE_AI,
+        "ai_era",
+        "2022/11 起算（預設・AI 週期）",
+        "自 2022-11-30（ChatGPT 發布日）起算之動態 OLS 對數線性回歸。",
+    )
+    reg_10y, hist_10y = compute_regression_mode(
+        df,
+        rolling_10y_start,
+        "rolling_10y",
+        "近 10 年滾動（保守基準）",
+        f"自最新交易日前推 10 年（{rolling_10y_start.strftime('%Y-%m-%d')}）起算，納入完整多空循環之保守軌道。",
+    )
 
-    # 最近 20 個交易日明細表
-    recent = list(reversed(history[-20:]))
+    # 3. 市場與情緒指標（含經驗值位階）
+    taiex, taiex_df = fetch_indicator("^TWII", days=750)
+    tsmc, _ = fetch_indicator("2330.TW", days=160)
+    tsm_adr, _ = fetch_indicator("TSM", days=160)
+    usdtwd, _ = fetch_indicator("TWD=X", days=160)
+    vix, _ = fetch_indicator("^VIX", days=160)
+    sox, _ = fetch_indicator("^SOX", days=160)
+    tnx, _ = fetch_indicator("^TNX", days=160)
 
-    # 輔助市場指標
+    if taiex:
+        taiex["regime"] = regime_taiex(taiex["change"], taiex.get("vol_ratio_20d"))
+    if tsmc:
+        tsmc["regime"] = (
+            regime_ma60_dev(tsmc["ma60_dev_pct"])
+            if tsmc.get("ma60_dev_pct") is not None
+            else make_regime("normal", "觀察中", "#60a5fa", "")
+        )
+    if usdtwd:
+        usdtwd["regime"] = regime_usdtwd(usdtwd["close"])
+    if vix:
+        vix["regime"] = regime_vix(vix["close"])
+    if sox:
+        sox["regime"] = (
+            regime_ma60_dev(sox["ma60_dev_pct"])
+            if sox.get("ma60_dev_pct") is not None
+            else make_regime("normal", "觀察中", "#60a5fa", "")
+        )
+    if tnx:
+        tnx["regime"] = regime_tnx(tnx["close"])
+
+    # 台積電 ADR 溢價率
+    tsmc_adr_premium = None
+    if tsm_adr and tsmc and usdtwd and tsmc["close"] > 0:
+        adr_twd = tsm_adr["close"] * usdtwd["close"] / 5.0
+        prem = round((adr_twd / tsmc["close"] - 1.0) * 100.0, 2)
+        tsmc_adr_premium = {
+            "symbol": "TSM vs 2330",
+            "date": tsm_adr["date"],
+            "close": prem,
+            "adr_usd": tsm_adr["close"],
+            "adr_twd": round(adr_twd, 2),
+            "tw_close": tsmc["close"],
+            "change": tsm_adr["change_pct"],
+            "change_pct": tsm_adr["change_pct"],
+            "unit": "%",
+            "regime": regime_adr_premium(prem),
+        }
+
+    # 大盤日 / 月 KD(9,3,3)
+    taiex_kd = None
+    if taiex_df is not None and len(taiex_df) >= 20:
+        dk, dd, _ = calc_kd(taiex_df, 9)
+        m_df = taiex_df.resample("ME").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
+        mk, md, _ = calc_kd(m_df, 9)
+        taiex_kd = {
+            "symbol": "^TWII KD(9,3,3)",
+            "date": taiex_df.index[-1].strftime("%Y-%m-%d"),
+            "close": dk,
+            "daily_k": dk,
+            "daily_d": dd,
+            "monthly_k": mk,
+            "monthly_d": md,
+            "regime": regime_kd(dk, mk),
+        }
+
+    # 00631L 季線乖離率卡
+    etf_ma60_card = {
+        "symbol": "00631L 60MA",
+        "date": latest_date,
+        "close": ma60_dev,
+        "ma60": round(ma60_val, 2) if ma60_val else None,
+        "unit": "%",
+        "regime": (
+            regime_ma60_dev(ma60_dev, is_leveraged=True)
+            if ma60_dev is not None
+            else make_regime("na", "待更新", "#64748b", "")
+        ),
+    }
+
+    # 官方 / 彈性外部指標
+    tw_futures_oi = fetch_taifex_foreign_oi()
+    tw_inst_spot = fetch_twse_spot_inst()
+    margin = fetch_twse_margin()
+    if margin:
+        mr = fetch_margin_maintenance_ratio()
+        if mr is not None:
+            margin["maintenance_ratio"] = mr
+            margin["regime"] = regime_margin_ratio(mr)
+    cnn_fg = fetch_cnn_fear_greed()
+
     indicators = {
-        "taiex": fetch_indicator("^TWII"),
-        "tsmc": fetch_indicator("2330.TW"),
-        "usdtwd": fetch_indicator("TWD=X"),
-        "vix": fetch_indicator("^VIX"),
+        "vix": vix,
+        "etf_ma60_dev": etf_ma60_card,
+        "tsmc_adr_premium": tsmc_adr_premium,
+        "sox": sox,
+        "tnx": tnx,
+        "taiex": taiex,
+        "taiex_kd": taiex_kd,
+        "usdtwd": usdtwd,
+        "tsmc": tsmc,
+        "tw_futures_oi": tw_futures_oi,
+        "tw_inst_spot": tw_inst_spot,
+        "margin": margin,
+        "cnn_fg": cnn_fg,
+    }
+
+    # 4. 中長線總經參考（自動更新，個別失敗不影響主流程）
+    macro = {
+        "ndc_light": fetch_ndc_business_light(),
+        "buffett": fetch_buffett_indicator(),
+        "us_cpi": fetch_fred_yoy("CPIAUCSL", "美國 CPI 年增率", regime_cpi_pce),
+        "us_core_pce": fetch_fred_yoy("PCEPILFE", "美國核心 PCE 年增率", regime_cpi_pce),
+        "fed_rate": fetch_fred_latest("FEDFUNDS", "Fed 聯邦基準利率", "%", 1.0, regime_fedfunds),
+        "us_m2": fetch_fred_yoy("M2SL", "美國 M2 貨幣供給年增", regime_m2_yoy),
+        "fed_walcl": fetch_fred_latest("WALCL", "Fed 資產負債表（縮表）", "兆$", 1e-6),
+        "aaii": fetch_aaii_sentiment(),
     }
 
     now_tw = datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S (TST)")
-    annual_growth_pct = (math.exp(slope * 365.25) - 1.0) * 100.0
 
     latest_payload = {
         "updated_at": now_tw,
@@ -223,40 +992,42 @@ def main() -> None:
             "prev_close": round(prev_close, 2),
             "change": round(daily_chg, 2),
             "change_pct": round(daily_chg_pct, 2),
-            "open": round(float(latest_row["Open"]), 2) if not pd.isna(latest_row["Open"]) else None,
-            "high": round(float(latest_row["High"]), 2) if not pd.isna(latest_row["High"]) else None,
-            "low": round(float(latest_row["Low"]), 2) if not pd.isna(latest_row["Low"]) else None,
+            "open": round(float(latest_row["Open"]), 2) if "Open" in latest_row and not pd.isna(latest_row["Open"]) else None,
+            "high": round(float(latest_row["High"]), 2) if "High" in latest_row and not pd.isna(latest_row["High"]) else None,
+            "low": round(float(latest_row["Low"]), 2) if "Low" in latest_row and not pd.isna(latest_row["Low"]) else None,
             "volume_lots": daily_vol_lots,
             "ma20": round(ma20_val, 2) if ma20_val else None,
             "ma20_dev_pct": calc_pct_dist(latest_close, ma20_val) if ma20_val else None,
             "ma60": round(ma60_val, 2) if ma60_val else None,
-            "ma60_dev_pct": calc_pct_dist(latest_close, ma60_val) if ma60_val else None,
+            "ma60_dev_pct": ma60_dev,
         },
-        "regression": {
-            "base_date": "2022-11-30",
-            "x_current": int(latest_row["x"]),
-            "sample_count": int(len(df)),
-            "intercept": round(float(intercept), 8),
-            "slope": round(float(slope), 8),
-            "daily_growth_factor": round(math.exp(float(slope)), 6),
-            "annualized_growth_pct": round(annual_growth_pct, 2),
-            "r_squared": round(r2, 4),
-            "bands": bands,
-            "distances_pct": distances,
-            "zone": zone,
+        # 舊版相容欄位（預設指向 ai_era）
+        "regression": reg_ai,
+        "recent_days": reg_ai["recent_days"],
+        # 新版雙模式回歸
+        "regressions": {
+            "ai_era": reg_ai,
+            "rolling_10y": reg_10y,
         },
         "indicators": indicators,
-        "recent_days": recent,
+        "macro": macro,
     }
 
     (DATA_DIR / "latest.json").write_text(
         json.dumps(latest_payload, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     (DATA_DIR / "history.json").write_text(
-        json.dumps(history, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+        json.dumps(hist_ai, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
+    (DATA_DIR / "history_10y.json").write_text(
+        json.dumps(hist_10y, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
 
-    print(f"[OK] 已更新 {latest_date} 數據：收盤 {latest_close:.2f} 元，趨勢線 {bands['trend']:.2f} 元，R² = {r2:.4f}")
+    print(
+        f"[OK] {latest_date} 收盤 {latest_close:.2f} 元｜"
+        f"AI 週期趨勢 {reg_ai['bands']['trend']:.2f} 元 (R²={reg_ai['r_squared']:.4f})｜"
+        f"10年滾動趨勢 {reg_10y['bands']['trend']:.2f} 元 (R²={reg_10y['r_squared']:.4f})"
+    )
 
 
 if __name__ == "__main__":
