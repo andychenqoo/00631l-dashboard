@@ -1394,7 +1394,38 @@ def main() -> None:
         "nsf_watch": fetch_nsf_watch(),
     }
 
-    # 5. 牛 / 熊總指針計算（根據所有有效卡片之多空傾向）
+    # 5. 牛 / 熊總指針計算（已去除重複共線與新聞雜訊，每個獨立維度僅投 1 票）
+    VOTE_INCLUDED_KEYS = {
+        "taiex",           # 整體台股趨勢（排除 tsmc / sox / tsmc_adr_premium 重複）
+        "usdtwd",          # 匯率 / 資金流
+        "cnn_fg",          # 全球市場情緒（已內含 VIX，排除 vix 重複）
+        "tw_futures_oi",   # 台股期貨籌碼
+        "tw_inst_spot",    # 台股現貨籌碼
+        "margin",          # 散戶槓桿風險
+        "etf_ma60_dev",    # 短線位階（排除 taiex_kd 重複）
+        "taiex_ma5y_10y",  # 中長線位階
+        "etf_vol_ratio",   # 量能異常（排除 taiex_shrink_drop 重複）
+        "tnx",             # 長端利率（排除 fed_rate 重複）
+        "us_core_pce",     # 美國通膨（Fed 首選，排除 us_cpi 重複）
+        "us_m2",           # 流動性（排除 fed_walcl 重複）
+        "buffett",         # 估值基準
+        "aaii",            # 散戶調查
+        "naaim",           # 機構暴露（抓到時列入）
+        "ndc_light",       # 景氣循環（抓到時列入）
+    }
+    EXCLUDED_REASONS = {
+        "tsmc": "與加權高度連動",
+        "sox": "與加權/台積電高度連動",
+        "tsmc_adr_premium": "與台積電高度連動",
+        "vix": "已內含於 CNN 恐慌貪婪",
+        "taiex_kd": "與季線乖離位階重疊",
+        "taiex_shrink_drop": "與量比/加權重疊",
+        "fed_rate": "與 10 年美債利率重疊",
+        "us_cpi": "與核心 PCE 通膨重疊",
+        "fed_walcl": "與 M2 流動性重疊",
+        "nsf_watch": "新聞關鍵字雜訊高",
+    }
+
     def eval_bias(card_key: str, item: dict[str, Any] | None) -> str | None:
         if not item:
             return None
@@ -1406,12 +1437,7 @@ def main() -> None:
             return "bull"
         if rk in ("danger", "extreme_high", "warn", "high"):
             return "bear"
-        if card_key in ("vix",):
-            if float(val) >= 30:
-                return "bull"  # 恐慌高點逆向偏牛
-            if float(val) < 15:
-                return "bear"  # 過度樂觀留意風險
-        if card_key in ("taiex", "tsmc", "sox"):
+        if card_key in ("taiex",):
             chg = item.get("change_pct")
             if chg is not None and chg > 0.3:
                 return "bull"
@@ -1420,6 +1446,7 @@ def main() -> None:
         return "neutral"
 
     votes = []
+    excluded_items = []
     name_map = {
         "taiex": "加權指數", "tsmc": "台積電", "usdtwd": "台幣匯率", "vix": "VIX",
         "etf_ma60_dev": "00631L 季線乖離", "etf_vol_ratio": "00631L 量比",
@@ -1435,6 +1462,10 @@ def main() -> None:
     all_cards: dict[str, dict[str, Any] | None] = {**indicators, **macro}
     bull_cnt = bear_cnt = neutral_cnt = 0
     for k, item in all_cards.items():
+        if k not in VOTE_INCLUDED_KEYS:
+            if k in EXCLUDED_REASONS:
+                excluded_items.append({"key": k, "label": name_map.get(k, k), "reason": EXCLUDED_REASONS[k]})
+            continue
         b = eval_bias(k, item)
         if b is None:
             continue
@@ -1450,10 +1481,10 @@ def main() -> None:
     total_valid = decided + neutral_cnt
     bull_pct = round(bull_cnt / decided * 100.0, 1) if decided > 0 else 50.0
     if bull_cnt > bear_cnt:
-        verdict = "整體偏牛" if (bull_cnt - bear_cnt) <= 3 else "明顯偏牛"
+        verdict = "整體偏牛" if (bull_cnt - bear_cnt) <= 2 else "明顯偏牛"
         verdict_color = "#ef4444"  # 台股慣例：紅=多/牛
     elif bear_cnt > bull_cnt:
-        verdict = "整體偏熊" if (bear_cnt - bull_cnt) <= 3 else "明顯偏熊"
+        verdict = "整體偏熊" if (bear_cnt - bull_cnt) <= 2 else "明顯偏熊"
         verdict_color = "#10b981"  # 台股慣例：綠=空/熊
     else:
         verdict = "多空拉鋸（中性）"
@@ -1468,6 +1499,7 @@ def main() -> None:
         "verdict": verdict,
         "verdict_color": verdict_color,
         "items": votes,
+        "excluded": excluded_items,
     }
 
     now_tw = datetime.now(TZ_TW).strftime("%Y-%m-%d %H:%M:%S (TST)")
