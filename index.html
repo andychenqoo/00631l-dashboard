@@ -295,6 +295,74 @@
     .table-scroll {
       overflow-x: auto;
     }
+    .subscore-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 10px 0 12px;
+    }
+    @media (max-width: 600px) {
+      .subscore-grid { grid-template-columns: 1fr; }
+    }
+    .subscore-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .subscore-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .subscore-val {
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+    .subscore-bar {
+      display: flex;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface);
+      margin-top: 6px;
+    }
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 6px 0 12px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { border-color: var(--accent); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0b1020;
+      border-color: var(--accent);
+      font-weight: 650;
+    }
+    .group-header {
+      margin: 14px 0 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .group-header:first-child { margin-top: 4px; }
     footer {
       margin-top: 24px;
       font-size: 0.78rem;
@@ -431,17 +499,51 @@
         <span id="bbLabelNeutral">中性：0</span>
         <span id="bbLabelBull">牛（偏多/買點）：0</span>
       </div>
+      <div class="subscore-grid">
+        <div class="subscore-box">
+          <div class="subscore-head">
+            <span>短線盤面（籌碼・情緒・技術）</span>
+            <span class="badge" id="bbShortBadge" style="background:#60a5fa;color:#fff;">--</span>
+          </div>
+          <div class="subscore-val" id="bbShortText">--</div>
+          <div class="subscore-bar">
+            <div id="bbShortBear" style="width:0%;background:#10b981;"></div>
+            <div id="bbShortNeutral" style="width:100%;background:#475569;"></div>
+            <div id="bbShortBull" style="width:0%;background:#ef4444;"></div>
+          </div>
+        </div>
+        <div class="subscore-box">
+          <div class="subscore-head">
+            <span>中長線總經（景氣・通膨・信用・估值）</span>
+            <span class="badge" id="bbMacroBadge" style="background:#60a5fa;color:#fff;">--</span>
+          </div>
+          <div class="subscore-val" id="bbMacroText">--</div>
+          <div class="subscore-bar">
+            <div id="bbMacroBear" style="width:0%;background:#10b981;"></div>
+            <div id="bbMacroNeutral" style="width:100%;background:#475569;"></div>
+            <div id="bbMacroBull" style="width:0%;background:#ef4444;"></div>
+          </div>
+        </div>
+      </div>
+      <div id="bbDivergence" style="font-size:0.79rem;color:var(--accent);margin-bottom:8px;display:none;"></div>
       <div id="bbChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
       <div id="bbExcluded" style="font-size:0.72rem;color:var(--muted);margin-top:8px;"></div>
     </section>
 
     <div class="section-head">
-      <h2>市場情緒、籌碼與關鍵指標（經驗值位階）</h2>
-      <span>前 4 張維持你熟悉的順序；每張卡片右側徽章皆依歷史經驗區間自動判讀。</span>
+      <h2>核心即時看板（永遠置頂）</h2>
+      <span>固定顯示最常追蹤的 4 張核心指標；其餘籌碼、技術與總經指標已整合於下方分頁。</span>
     </div>
-    <section class="grid-4" id="signalCards"></section>
+    <section class="grid-4" id="coreCards"></section>
 
-    <section class="card" style="margin-top: 16px;">
+    <div class="section-head">
+      <h2>整合指標總覽（籌碼・情緒・技術・5 大總經維度）</h2>
+      <span>點選標籤快速切換檢視，或在「全部」瀏覽完整指標。</span>
+    </div>
+    <div class="tab-bar" id="unifiedTabs" role="tablist"></div>
+    <div id="unifiedPanels"></div>
+
+    <section class="card" style="margin-top: 20px;">
       <div class="chart-title" style="margin-bottom: 10px;" id="recentTitle">近期交易日明細</div>
       <div class="table-scroll">
         <table>
@@ -460,12 +562,6 @@
         </table>
       </div>
     </section>
-
-    <div class="section-head">
-      <h2>中長線總經參考（依 5 大觀察維度分類・自動更新）</h2>
-      <span>每週～每月變動之總經基準，主要來源：FRED 官方 API、data.gov.tw / 國發會與 AAII。</span>
-    </div>
-    <div id="macroSections"></div>
 
     <footer id="footerMeta">
       預設基準：2022-11-30 起算｜保守基準：最新交易日前推 10 年滾動｜台灣時間週一至週五 09:20、盤中整點（10–13）、13:50、21:30 自動更新｜本頁面僅供數據紀錄與模型觀察，不構成投資建議。
@@ -583,10 +679,73 @@
       `;
     }
 
-    function renderSignalCards(indicators) {
+    let currentTab = 'all';
+
+    function renderSignalCardItem(ind, s) {
+      const item = ind[s.key];
+      const allowNullClose = s.key === 'taiex_shrink_drop' && item && item.change_pct !== undefined;
+      if (!item || (!allowNullClose && (item.close === null || item.close === undefined))) {
+        return `
+          <div class="card">
+            <div class="card-top">
+              <div class="card-label">${s.title}</div>
+              <span class="badge" style="background:#64748b;color:#f8fafc;">待更新</span>
+            </div>
+            <div class="kpi-val">--</div>
+            <div class="kpi-sub">待下次 GitHub Actions 自動抓取</div>
+            <div class="kpi-hint">${s.hintDefault}</div>
+          </div>
+        `;
+      }
+      const hint = (item.regime && item.regime.hint) ? item.regime.hint : s.hintDefault;
+      return `
+        <div class="card">
+          <div class="card-top">
+            <div class="card-label">${s.title}</div>
+            ${renderBadge(item.regime)}
+          </div>
+          <div class="kpi-val">${s.formatVal(item)}</div>
+          <div class="kpi-sub">${s.formatSub(item)}</div>
+          <div class="kpi-hint">${hint}</div>
+        </div>
+      `;
+    }
+
+    function renderMacroCardItem(m, [key, title, role, valFn, hintDefault]) {
+      const item = m[key];
+      const roleChip = `<span style="font-size:0.68rem;padding:1px 6px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);margin-left:4px;">${role}</span>`;
+      if (!item || item.value === null || item.value === undefined) {
+        return `
+          <div class="card">
+            <div class="card-top">
+              <div class="card-label">${title}${roleChip}</div>
+              <span class="badge" style="background:#64748b;color:#f8fafc;">待更新</span>
+            </div>
+            <div class="kpi-val">--</div>
+            <div class="kpi-sub">來源限制或待下次自動更新</div>
+            <div class="kpi-hint">${hintDefault}</div>
+          </div>
+        `;
+      }
+      const hint = (item.regime && item.regime.hint) ? item.regime.hint : hintDefault;
+      return `
+        <div class="card">
+          <div class="card-top">
+            <div class="card-label">${title}${roleChip}</div>
+            ${renderBadge(item.regime)}
+          </div>
+          <div class="kpi-val">${valFn(item)}</div>
+          <div class="kpi-sub">來源：${item.source || '--'} ｜ ${item.date || '--'}</div>
+          <div class="kpi-hint">${hint}</div>
+        </div>
+      `;
+    }
+
+    function renderIntegratedIndicators(indicators, macro) {
       const ind = indicators || {};
-      const specs = [
-        // 第 1 排：4 張基礎核心（維持截圖順序）
+      const m = macro || {};
+
+      const coreSpecs = [
         {
           key: 'taiex',
           title: '加權指數 (^TWII)',
@@ -615,7 +774,10 @@
           formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
           hintDefault: '經驗值：<15 樂觀 / 20–30 警戒 / >40 極端買點',
         },
-        // 第 2 排：台股籌碼＋情緒最熱門
+      ];
+      document.getElementById('coreCards').innerHTML = coreSpecs.map(s => renderSignalCardItem(ind, s)).join('');
+
+      const shortSpecs = [
         {
           key: 'tw_futures_oi',
           title: '外資台指期淨未平倉',
@@ -648,7 +810,6 @@
           formatSub: (x) => `${x.change !== null && x.change !== undefined ? `較昨 ${x.change >= 0 ? '+' : ''}${fmt(x.change, 1)}` : (x.rating || '')} ｜ ${x.date}`,
           hintDefault: '經驗值：<25 極度恐慌 / >75 極度貪婪',
         },
-        // 第 3 排：00631L 技術＋美股風向
         {
           key: 'etf_ma60_dev',
           title: '00631L 季線乖離率 (60MA)',
@@ -677,7 +838,6 @@
           formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
           hintDefault: '經驗值：<3.5% 友善 / >4.5% 估值壓力',
         },
-        // 第 4 排：輔助／偏冷門
         {
           key: 'taiex_kd',
           title: '大盤日 / 月 KD(9,3,3)',
@@ -708,41 +868,19 @@
         },
       ];
 
-      document.getElementById('signalCards').innerHTML = specs.map((s) => {
-        const item = ind[s.key];
-        const allowNullClose = s.key === 'taiex_shrink_drop' && item && item.change_pct !== undefined;
-        if (!item || (!allowNullClose && (item.close === null || item.close === undefined))) {
-          return `
-            <div class="card">
-              <div class="card-top">
-                <div class="card-label">${s.title}</div>
-                <span class="badge" style="background:#64748b;color:#f8fafc;">待更新</span>
-              </div>
-              <div class="kpi-val">--</div>
-              <div class="kpi-sub">待下次 GitHub Actions 自動抓取</div>
-              <div class="kpi-hint">${s.hintDefault}</div>
-            </div>
-          `;
-        }
-        const hint = (item.regime && item.regime.hint) ? item.regime.hint : s.hintDefault;
-        return `
-          <div class="card">
-            <div class="card-top">
-              <div class="card-label">${s.title}</div>
-              ${renderBadge(item.regime)}
-            </div>
-            <div class="kpi-val">${s.formatVal(item)}</div>
-            <div class="kpi-sub">${s.formatSub(item)}</div>
-            <div class="kpi-hint">${hint}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderMacroCards(macro) {
-      const m = macro || {};
       const groups = [
         {
+          id: 'short_term',
+          tabLabel: '短線籌碼與技術',
+          title: '短線籌碼、情緒與技術面',
+          role: '高頻 / 每日',
+          desc: '最貼近 00631L 短線轉折與隔日開盤風向',
+          count: shortSpecs.length,
+          html: `<section class="grid-4">${shortSpecs.map(s => renderSignalCardItem(ind, s)).join('')}</section>`,
+        },
+        {
+          id: 'output',
+          tabLabel: '① 總體產出',
           title: '① 總體產出',
           role: '同時 / 領先',
           desc: '判斷經濟整體是擴張、放緩或萎縮（ISM PMI 已自 FRED 移除，以高科技製造與訂單作為免費替代）',
@@ -754,6 +892,8 @@
           ],
         },
         {
+          id: 'labor',
+          tabLabel: '② 就業與內需',
           title: '② 就業與內需',
           role: '同時 / 落後（失業率）',
           desc: '檢視家庭收入與消費韌性，確認景氣循環是否轉弱',
@@ -766,6 +906,8 @@
           ],
         },
         {
+          id: 'prices',
+          tabLabel: '③ 物價與利率',
           title: '③ 物價與利率',
           role: '領先（利差、PPI）/ 同時（CPI、PCE）',
           desc: '評估通膨壓力、聯準會政策空間與衰退預期',
@@ -780,6 +922,8 @@
           ],
         },
         {
+          id: 'trade',
+          tabLabel: '④ 貿易與投資',
           title: '④ 貿易與投資',
           role: '領先（訂單）/ 同時（出口）',
           desc: '觀察外部需求與企業擴張意願',
@@ -789,6 +933,8 @@
           ],
         },
         {
+          id: 'finance',
+          tabLabel: '⑤ 金融與信用',
           title: '⑤ 金融與信用',
           role: '領先 / 同步',
           desc: '觀察資金面鬆緊與企業 / 市場信用風險',
@@ -802,6 +948,8 @@
           ],
         },
         {
+          id: 'valuation',
+          tabLabel: '⑥ 估值與調查',
           title: '⑥ 估值與市場調查',
           role: '長線參考 / 情緒輔助',
           desc: '註：NAAIM 已於 2026-08 起改為付費訂閱制，已移除無效爬蟲',
@@ -813,44 +961,34 @@
         },
       ];
 
-      document.getElementById('macroSections').innerHTML = groups.map((g) => {
-        const cardsHtml = g.items.map(([key, title, role, valFn, hintDefault]) => {
-          const item = m[key];
-          const roleChip = `<span style="font-size:0.68rem;padding:1px 6px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);margin-left:4px;">${role}</span>`;
-          if (!item || item.value === null || item.value === undefined) {
-            return `
-              <div class="card">
-                <div class="card-top">
-                  <div class="card-label">${title}${roleChip}</div>
-                  <span class="badge" style="background:#64748b;color:#f8fafc;">待更新</span>
-                </div>
-                <div class="kpi-val">--</div>
-                <div class="kpi-sub">來源限制或待下次自動更新</div>
-                <div class="kpi-hint">${hintDefault}</div>
-              </div>
-            `;
-          }
-          const hint = (item.regime && item.regime.hint) ? item.regime.hint : hintDefault;
-          return `
-            <div class="card">
-              <div class="card-top">
-                <div class="card-label">${title}${roleChip}</div>
-                ${renderBadge(item.regime)}
-              </div>
-              <div class="kpi-val">${valFn(item)}</div>
-              <div class="kpi-sub">來源：${item.source || '--'} ｜ ${item.date || '--'}</div>
-              <div class="kpi-hint">${hint}</div>
-            </div>
-          `;
-        }).join('');
+      const totalCount = groups.reduce((acc, g) => acc + (g.count || g.items.length), 0);
+      const tabBtns = [
+        `<button class="tab-btn ${currentTab === 'all' ? 'active' : ''}" data-tab="all" type="button">全部 (${totalCount})</button>`,
+        ...groups.map(g => {
+          const c = g.count || g.items.length;
+          return `<button class="tab-btn ${currentTab === g.id ? 'active' : ''}" data-tab="${g.id}" type="button">${g.tabLabel} (${c})</button>`;
+        }),
+      ];
+      document.getElementById('unifiedTabs').innerHTML = tabBtns.join('');
+
+      const visibleGroups = currentTab === 'all' ? groups : groups.filter(g => g.id === currentTab);
+      document.getElementById('unifiedPanels').innerHTML = visibleGroups.map(g => {
+        const body = g.html || `<section class="grid-4">${g.items.map(it => renderMacroCardItem(m, it)).join('')}</section>`;
         return `
-          <div style="margin: 14px 0 8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;">
+          <div class="group-header">
             <div style="font-weight:650;font-size:0.95rem;">${g.title} <span style="font-size:0.74rem;font-weight:500;color:var(--accent);margin-left:6px;">${g.role}</span></div>
             <div style="font-size:0.78rem;color:var(--muted);">${g.desc}</div>
           </div>
-          <section class="grid-4">${cardsHtml}</section>
+          ${body}
         `;
       }).join('');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.dataset.tab;
+          renderIntegratedIndicators(ind, m);
+        });
+      });
     }
 
     function renderBullBear(bb) {
@@ -876,6 +1014,49 @@
       document.getElementById('bbLabelBear').textContent = `熊（偏空/警戒）：${bb.bear_count} 項`;
       document.getElementById('bbLabelNeutral').textContent = `中性：${bb.neutral_count} 項`;
       document.getElementById('bbLabelBull').textContent = `牛（偏多/買點）：${bb.bull_count} 項`;
+
+      const SHORT_VOTE_KEYS = new Set([
+        'taiex', 'usdtwd', 'cnn_fg', 'tw_futures_oi', 'tw_inst_spot', 'margin', 'etf_ma60_dev', 'etf_vol_ratio',
+      ]);
+      const calcSub = (arr) => {
+        const bull = arr.filter(x => x.bias === 'bull').length;
+        const bear = arr.filter(x => x.bias === 'bear').length;
+        const neu = arr.filter(x => x.bias === 'neutral').length;
+        const dec = bull + bear;
+        const pct = dec > 0 ? (bull / dec * 100) : 50;
+        let label = '多空拉鋸', color = '#60a5fa';
+        if (bull > bear) { label = (bull - bear) >= 3 ? '明顯偏牛' : '偏牛'; color = '#ef4444'; }
+        else if (bear > bull) { label = (bear - bull) >= 3 ? '明顯偏熊' : '偏熊'; color = '#10b981'; }
+        return { bull, bear, neu, total: arr.length, pct, label, color };
+      };
+      const items = bb.items || [];
+      const shortRes = calcSub(items.filter(it => SHORT_VOTE_KEYS.has(it.key)));
+      const macroRes = calcSub(items.filter(it => !SHORT_VOTE_KEYS.has(it.key)));
+
+      const applySub = (prefix, res) => {
+        const b = document.getElementById(`${prefix}Badge`);
+        b.textContent = res.label;
+        b.style.background = res.color;
+        document.getElementById(`${prefix}Text`).textContent =
+          `牛 ${res.bull} vs 熊 ${res.bear}（中性 ${res.neu}，偏牛 ${fmt(res.pct, 0)}%）`;
+        const t = Math.max(1, res.total);
+        document.getElementById(`${prefix}Bear`).style.width = `${(res.bear / t) * 100}%`;
+        document.getElementById(`${prefix}Neutral`).style.width = `${(res.neu / t) * 100}%`;
+        document.getElementById(`${prefix}Bull`).style.width = `${(res.bull / t) * 100}%`;
+      };
+      applySub('bbShort', shortRes);
+      applySub('bbMacro', macroRes);
+
+      const divEl = document.getElementById('bbDivergence');
+      if (shortRes.bear > shortRes.bull && macroRes.bull > macroRes.bear) {
+        divEl.style.display = 'block';
+        divEl.textContent = '💡 訊號背離：短線盤面偏熊、但中長線總經仍偏牛，常見於牛市修正回檔，可留意分批承接節奏。';
+      } else if (shortRes.bull > shortRes.bear && macroRes.bear > macroRes.bull) {
+        divEl.style.display = 'block';
+        divEl.textContent = '⚠️ 訊號背離：短線盤面偏牛、但中長線總經偏熊，反彈宜控管槓桿、避免過度追價。';
+      } else {
+        divEl.style.display = 'none';
+      }
 
       const chipsEl = document.getElementById('bbChips');
       chipsEl.innerHTML = (bb.items || []).map(it => {
@@ -1048,8 +1229,7 @@
         }
         renderRegressionView();
         renderBullBear(latestData.bull_bear);
-        renderSignalCards(latestData.indicators);
-        renderMacroCards(latestData.macro);
+        renderIntegratedIndicators(latestData.indicators, latestData.macro);
       } catch (err) {
         document.getElementById('updatedMeta').textContent = '無法讀取 JSON 數據，請確認透過 HTTP 伺服器或 GitHub Pages 開啟本頁面。';
       }
