@@ -1,6 +1,6 @@
 # 00631L 動態對數回歸儀表板（GitHub Pages + Actions 版）
 
-這套專案可以免費託管在 **GitHub Pages**，並由 **GitHub Actions** 於每個台股交易日下午 **14:35（台灣時間）** 自動抓取 `00631L.TW` 還原日線、重算 2022-11-30 起算的 OLS 對數線性回歸 5 軌道，以及更新大盤、台積電、新台幣匯率與 VIX 指標。
+這套專案可以免費託管在 **GitHub Pages**，並由 **GitHub Actions** 於每個台股交易日下午 **13:35（台灣時間）** 自動抓取 `00631L.TW` 還原日線、重算 2022-11-30 起算的 OLS 對數線性回歸 5 軌道，以及更新大盤、台積電、新台幣匯率與 VIX 指標。
 
 ## 5 分鐘上線步驟（免裝 Git、免寫指令）
 
@@ -33,5 +33,5 @@
 
 - `index.html`：ECharts 互動式儀表板（支援 6 個月／1 年／2 年／全部縮放、對數／線性座標切換、淺色／深色模式、本機部位損益試算）。
 - `scripts/update_data.py`：自動抓取還原日線並重算 OLS 對數線性回歸（內建大比例分割斷層防護）。
-- `.github/workflows/daily_update.yml`：台灣時間週一至週五 14:35 自動執行更新並推送 `data/*.json`。
+- `.github/workflows/daily_update.yml`：台灣時間週一至週五 13:35 自動執行更新並推送 `data/*.json`。
 - `data/latest.json`、`data/history.json`：前端讀取的最新指標與完整歷史序列。
