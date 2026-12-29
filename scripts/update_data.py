@@ -431,6 +431,114 @@ def regime_buffett(val: float) -> dict[str, str]:
     return make_regime("danger", "極端高估", "#ef4444", ">200%")
 
 
+def regime_real_gdp(val: float) -> dict[str, str]:
+    if val < 0:
+        return make_regime("danger", "經濟萎縮 (<0%)", "#ef4444", "實質 GDP 負成長")
+    if val < 1.5:
+        return make_regime("warn", "成長放緩", "#f59e0b", "0%~1.5% 低速擴張")
+    if val <= 3.0:
+        return make_regime("bull", "穩健擴張", "#10b981", "1.5%~3.0% 軟著陸區")
+    return make_regime("bull", "強勁擴張", "#10b981", ">3.0% 景氣熱絡")
+
+
+def regime_growth_yoy(val: float) -> dict[str, str]:
+    if val <= -5.0:
+        return make_regime("danger", "明顯萎縮", "#ef4444", "YoY ≤ -5%")
+    if val < 0:
+        return make_regime("warn", "小幅衰退", "#f59e0b", "YoY < 0%")
+    if val < 5.0:
+        return make_regime("normal", "溫和成長", "#60a5fa", "0%~5%")
+    return make_regime("bull", "強勁成長", "#10b981", "YoY ≥ 5%")
+
+
+def regime_unrate(val: float) -> dict[str, str]:
+    if val < 4.0:
+        return make_regime("bull", "就業強勁", "#10b981", "<4.0% 緊俏")
+    if val <= 4.5:
+        return make_regime("normal", "溫和常態", "#60a5fa", "4.0%~4.5%")
+    if val <= 5.5:
+        return make_regime("warn", "明顯轉弱", "#f59e0b", "4.5%~5.5% 留意內需")
+    return make_regime("danger", "高失業壓力", "#ef4444", ">5.5% 衰退風險")
+
+
+def regime_sahm(val: float) -> dict[str, str]:
+    if val >= 0.5:
+        return make_regime("danger", "衰退警報 (≥0.5)", "#ef4444", "觸發薩姆規則")
+    if val >= 0.3:
+        return make_regime("warn", "警戒升溫", "#f59e0b", "0.3~0.5 接近閾值")
+    return make_regime("bull", "安全無衰退", "#10b981", "<0.3 勞動市場穩健")
+
+
+def regime_payems(diff_k: float) -> dict[str, str]:
+    if diff_k < 0:
+        return make_regime("danger", "就業負成長", "#ef4444", "單月減少")
+    if diff_k < 100:
+        return make_regime("warn", "新增放緩", "#f59e0b", "0~10 萬人")
+    if diff_k <= 250:
+        return make_regime("bull", "穩健擴張", "#10b981", "10~25 萬人")
+    return make_regime("normal", "強勁但偏熱", "#60a5fa", ">25 萬人留意通膨")
+
+
+def regime_umcsent(val: float) -> dict[str, str]:
+    if val < 60:
+        return make_regime("warn", "信心低迷 (<60)", "#f59e0b", "消費趨於保守")
+    if val < 75:
+        return make_regime("normal", "中性偏弱", "#60a5fa", "60~75")
+    if val <= 90:
+        return make_regime("bull", "信心穩健", "#10b981", "75~90")
+    return make_regime("bull", "樂觀強勁", "#10b981", ">90")
+
+
+def regime_ppi_yoy(val: float) -> dict[str, str]:
+    if val < 0:
+        return make_regime("low", "上游通縮", "#34d399", "成本壓力低")
+    if val <= 2.5:
+        return make_regime("normal", "溫和可控", "#60a5fa", "0%~2.5%")
+    if val <= 4.0:
+        return make_regime("warn", "成本升溫", "#f59e0b", "2.5%~4.0%")
+    return make_regime("danger", "上游通膨壓力", "#ef4444", ">4.0%")
+
+
+def regime_yield_spread(val: float) -> dict[str, str]:
+    if val < -0.5:
+        return make_regime("danger", "深度倒掛", "#ef4444", "歷史衰退領先訊號")
+    if val < 0:
+        return make_regime("warn", "殖利率倒掛", "#f59e0b", "<0% 留意景氣壓力")
+    if val <= 1.0:
+        return make_regime("normal", "正向平緩", "#60a5fa", "0%~1.0% 正常化")
+    return make_regime("bull", "曲線陡峭健康", "#10b981", ">1.0% 擴張環境")
+
+
+def regime_hy_oas(val: float) -> dict[str, str]:
+    if val < 3.5:
+        return make_regime("bull", "信用寬鬆", "#10b981", "<3.5% 風險偏好強")
+    if val <= 4.5:
+        return make_regime("normal", "常態區間", "#60a5fa", "3.5%~4.5%")
+    if val <= 6.0:
+        return make_regime("warn", "風險升溫", "#f59e0b", "4.5%~6.0% 信用收緊")
+    return make_regime("danger", "信用壓力爆表", "#ef4444", ">6.0% 危機警戒")
+
+
+def regime_ig_oas(val: float) -> dict[str, str]:
+    if val < 1.0:
+        return make_regime("bull", "信用極佳", "#10b981", "<1.0%")
+    if val <= 1.4:
+        return make_regime("normal", "正常水位", "#60a5fa", "1.0%~1.4%")
+    if val <= 1.8:
+        return make_regime("warn", "利差擴大", "#f59e0b", "1.4%~1.8%")
+    return make_regime("danger", "企業信用警戒", "#ef4444", ">1.8%")
+
+
+def regime_fci(val: float) -> dict[str, str]:
+    if val < -0.3:
+        return make_regime("bull", "金融寬鬆", "#10b981", "<-0.3 資金面友善")
+    if val <= 0.0:
+        return make_regime("normal", "中性偏鬆", "#60a5fa", "-0.3~0")
+    if val <= 0.5:
+        return make_regime("warn", "金融轉緊", "#f59e0b", "0~0.5 條件收緊")
+    return make_regime("danger", "顯著緊縮", "#ef4444", ">0.5 系統壓力高")
+
+
 # ====== 行情與外部資料抓取 ======
 def fetch_indicator(symbol: str, days: int = 180) -> tuple[dict[str, Any] | None, pd.DataFrame]:
     start = (datetime.now(TZ_TW) - timedelta(days=days)).strftime("%Y-%m-%d")
@@ -717,54 +825,60 @@ def fetch_twse_margin() -> dict[str, Any] | None:
         return None
 
 
-def fetch_margin_maintenance_ratio() -> float | None:
-    """彈性嘗試抓取大盤融資維持率（依序嘗試 MacroMicro / Wantgoo / MoneyDJ，失敗自動略過）。"""
-    # 1. MacroMicro
-    try:
-        resp = requests.get(
+def fetch_margin_maintenance_ratio() -> dict[str, float] | None:
+    """彈性嘗試抓取大盤融資維持率（修正玩股網正確網址並附含/扣 ETF 嘗試與明確診斷）。"""
+    result: dict[str, float] = {}
+    diag: list[str] = []
+
+    def try_extract(url: str, key: str, pattern: str) -> None:
+        try:
+            resp = requests.get(
+                url,
+                headers={**HTTP_HEADERS, "Referer": "https://www.wantgoo.com/"},
+                timeout=10,
+            )
+            if resp.status_code != 200:
+                diag.append(f"{key}:HTTP {resp.status_code}")
+                return
+            m = re.search(pattern, resp.text)
+            if m:
+                val = float(m.group(1))
+                if 100 <= val <= 250:
+                    result[key] = round(val, 2)
+                    return
+            diag.append(f"{key}:未匹配(len={len(resp.text)})")
+        except Exception as exc:
+            diag.append(f"{key}:{type(exc).__name__}")
+
+    # 1. Wantgoo 正確路徑：含 ETF & 扣除 ETF
+    try_extract(
+        "https://www.wantgoo.com/stock/margin-trading/market-price/taiex",
+        "total",
+        r"([12]\d{2}\.\d{1,2})\s*%",
+    )
+    try_extract(
+        "https://www.wantgoo.com/stock/margin-trading/exclude-etf/taiex",
+        "ex_etf",
+        r"([12]\d{2}\.\d{1,2})\s*%",
+    )
+    # 2. MacroMicro 備援
+    if "total" not in result:
+        try_extract(
             "https://www.macromicro.me/charts/45071/taiwan-margin-maintenance-ratio",
-            headers=HTTP_HEADERS,
-            timeout=10,
+            "total",
+            r'"stat"\s*:\s*([12]\d{2}\.\d+)',
         )
-        if resp.status_code == 200:
-            m = re.search(r'"stat"\s*:\s*([12]\d{2}\.\d+)', resp.text)
-            if m:
-                val = float(m.group(1))
-                if 100 <= val <= 250:
-                    return round(val, 2)
-    except Exception:
-        pass
-    # 2. Wantgoo
-    try:
-        resp = requests.get(
-            "https://www.wantgoo.com/stock/public-bank/margin-maintenance-ratio",
-            headers=HTTP_HEADERS,
-            timeout=10,
-        )
-        if resp.status_code == 200:
-            m = re.search(r"([12]\d{2}\.\d{1,2})\s*%", resp.text)
-            if m:
-                val = float(m.group(1))
-                if 100 <= val <= 250:
-                    return round(val, 2)
-    except Exception:
-        pass
-    # 3. MoneyDJ
-    try:
-        resp = requests.get(
+    # 3. MoneyDJ 備援
+    if "total" not in result:
+        try_extract(
             "https://www.moneydj.com/z/zg/zgb/zgb0.djhtm",
-            headers=HTTP_HEADERS,
-            timeout=10,
+            "total",
+            r"維持率[^0-9]{0,20}([12]\d{2}\.\d{1,2})",
         )
-        if resp.status_code == 200:
-            m = re.search(r"維持率[^0-9]{0,20}([12]\d{2}\.\d{1,2})", resp.text)
-            if m:
-                val = float(m.group(1))
-                if 100 <= val <= 250:
-                    return round(val, 2)
-    except Exception:
-        pass
-    return None
+    if not result:
+        print(f"[WARN] 融資維持率皆未抓到（{' | '.join(diag)}）")
+        return None
+    return result
 
 
 def fetch_cnn_fear_greed() -> dict[str, Any] | None:
@@ -900,9 +1014,63 @@ def fetch_fred_latest(series_id: str, label: str, unit: str, scale: float = 1.0,
         return None
 
 
+def fetch_fred_mom_diff(series_id: str, label: str, unit: str, regime_fn) -> dict[str, Any] | None:
+    """抓取 FRED 序列並計算最新一期較前一期之增減量（如非農就業月增減千人）。"""
+    try:
+        s = fetch_fred_series(series_id, years=2)
+        if len(s) < 2:
+            return None
+        diff = round(float(s.iloc[-1]) - float(s.iloc[-2]), 1)
+        prev_diff = round(float(s.iloc[-2]) - float(s.iloc[-3]), 1) if len(s) >= 3 else None
+        return {
+            "id": series_id,
+            "label": label,
+            "date": s.index[-1].strftime("%Y-%m-%d"),
+            "value": diff,
+            "prev_value": prev_diff,
+            "unit": unit,
+            "source": "FRED",
+            "regime": regime_fn(diff),
+        }
+    except Exception as exc:
+        print(f"[WARN] FRED {series_id} 增減計算失敗：{exc}")
+        return None
+
+
 def fetch_ndc_business_light() -> dict[str, Any] | None:
-    """彈性嘗試從國發會或政府資料開放平臺（data.gov.tw）取得最新景氣燈號分數。"""
-    # 1. 國發會景氣指標查詢系統
+    """彈性嘗試從 data.gov.tw dataset 6099 XML / 國發會 API 取得最新景氣對策信號分數。"""
+    diag: list[str] = []
+    # 1. data.gov.tw 資料集 6099 官方 XML 下載點
+    xml_url = "https://www.ndc.gov.tw/LatestFile.aspx?n=9D32B61B1E56E558&sms=9D3CAFD318C60877&s=C367F13BF38C5711&type=xml"
+    try:
+        resp = requests.get(xml_url, headers=HTTP_HEADERS, timeout=12)
+        if resp.status_code == 200 and len(resp.content) > 100:
+            text = resp.content.decode("utf-8-sig", errors="ignore")
+            matches = re.findall(
+                r"<[^>]*日期[^>]*>\s*([^<]+?)\s*</[^>]*>.*?<[^>]*綜合判斷分數[^>]*>\s*(\d{1,2})\s*</[^>]*>",
+                text,
+                re.S,
+            )
+            if matches:
+                dt_str, sc_str = matches[-1]
+                score = float(sc_str)
+                if 9 <= score <= 45:
+                    return {
+                        "id": "NDC:XML6099",
+                        "label": "國發會景氣燈號",
+                        "date": dt_str.strip(),
+                        "value": int(round(score)),
+                        "unit": "分",
+                        "source": "data.gov.tw (6099)",
+                        "regime": regime_ndc_score(score),
+                    }
+            diag.append(f"xml6099:未匹配(len={len(text)})")
+        else:
+            diag.append(f"xml6099:HTTP {resp.status_code}")
+    except Exception as exc:
+        diag.append(f"xml6099:{type(exc).__name__}")
+
+    # 2. 國發會景氣指標查詢系統 JSON
     try:
         url = "https://index.ndc.gov.tw/n/json/data/eco/indicators"
         resp = requests.get(
@@ -934,11 +1102,13 @@ def fetch_ndc_business_light() -> dict[str, Any] | None:
                         "source": "國發會",
                         "regime": regime_ndc_score(score),
                     }
+            diag.append("index_json:結構未匹配")
         else:
-            print(f"[WARN] 國發會景氣燈號 HTTP {resp.status_code}")
+            diag.append(f"index_json:HTTP {resp.status_code}")
     except Exception as exc:
-        print(f"[WARN] 國發會景氣燈號抓取失敗：{exc}")
-    # 2. 備援：政府資料開放平臺 data.gov.tw（景氣對策信號綜合判斷分數 dataset 6099）
+        diag.append(f"index_json:{type(exc).__name__}")
+
+    # 3. 備援：ws.ndc.gov.tw CSV
     try:
         resp = requests.get(
             "https://ws.ndc.gov.tw/Download.ashx?u=LzAwMS9hZG1pbmlzdHJhdG9yLzEwL3JlbGZpbGUvNTc4MS82MzkyL2VjNjJhY2JjLTMxM2MtNDNkMi1hYjI1LWY5YTI1YTYyM2RkOS5jc3Y%3D&n=5pmv5rCj5oyH5q2j5L+h6JmfLnhtbA%3D%3D",
@@ -961,8 +1131,13 @@ def fetch_ndc_business_light() -> dict[str, Any] | None:
                         "source": "data.gov.tw",
                         "regime": regime_ndc_score(score),
                     }
+            diag.append(f"ws_csv:未匹配(len={len(text)})")
+        else:
+            diag.append(f"ws_csv:HTTP {resp.status_code}")
     except Exception as exc:
-        print(f"[WARN] data.gov.tw 景氣燈號備援失敗：{exc}")
+        diag.append(f"ws_csv:{type(exc).__name__}")
+
+    print(f"[WARN] 國發會景氣燈號皆未取得（{' | '.join(diag)}）")
     return None
 
 
@@ -1092,13 +1267,10 @@ def fetch_nsf_watch() -> dict[str, Any] | None:
 
 
 def fetch_buffett_indicator() -> dict[str, Any] | None:
-    """以 FRED 美股總市值/GDP（DDDM01USA156NWDB）或 Wilshire/GDP 估算巴菲特指數。"""
-    item = fetch_fred_latest("DDDM01USA156NWDB", "巴菲特指數 (美股/GDP)", "%", 1.0, regime_buffett)
-    if item:
-        return item
+    """直接以 FRED Corporate Equities (NCBEILQ027S) / GDP 估算美股巴菲特指數。"""
     try:
-        w = fetch_fred_series("NCBEILQ027S")  # Corporate Equities (Millions)
-        gdp = fetch_fred_series("GDP")  # Billions
+        w = fetch_fred_series("NCBEILQ027S", years=3)  # Corporate Equities (Millions)
+        gdp = fetch_fred_series("GDP", years=3)  # Billions
         if not w.empty and not gdp.empty:
             ratio = round((float(w.iloc[-1]) / 1000.0) / float(gdp.iloc[-1]) * 100.0, 1)
             return {
@@ -1355,10 +1527,13 @@ def main() -> None:
     tw_inst_spot = fetch_twse_spot_inst()
     margin = fetch_twse_margin()
     if margin:
-        mr = fetch_margin_maintenance_ratio()
-        if mr is not None:
-            margin["maintenance_ratio"] = mr
-            margin["regime"] = regime_margin_ratio(mr)
+        mr_info = fetch_margin_maintenance_ratio()
+        if mr_info:
+            if "total" in mr_info:
+                margin["maintenance_ratio"] = mr_info["total"]
+                margin["regime"] = regime_margin_ratio(mr_info["total"])
+            if "ex_etf" in mr_info:
+                margin["maintenance_ratio_ex_etf"] = mr_info["ex_etf"]
     cnn_fg = fetch_cnn_fear_greed()
 
     indicators = {
@@ -1380,38 +1555,71 @@ def main() -> None:
         "cnn_fg": cnn_fg,
     }
 
-    # 4. 中長線總經參考（自動更新，個別失敗不影響主流程）
+    # 4. 中長線總經參考（依 5 大觀察維度 + 估值/調查分類，走 FRED 官方 API 穩定更新）
     macro = {
+        # ① 總體產出（同時 / 領先）
+        "real_gdp": fetch_fred_latest("A191RL1Q225SBEA", "美國實質 GDP 季增年率", "%", 1.0, regime_real_gdp),
+        "us_indpro": fetch_fred_yoy("INDPRO", "美國工業生產指數年增", regime_growth_yoy),
+        "us_mfg_hightech": fetch_fred_yoy("IPG334S", "美國高科技製造生產年增", regime_growth_yoy),
         "ndc_light": fetch_ndc_business_light(),
-        "buffett": fetch_buffett_indicator(),
+        # ② 就業與內需（同時 / 落後）
+        "us_unrate": fetch_fred_latest("UNRATE", "美國失業率", "%", 1.0, regime_unrate),
+        "us_sahm": fetch_fred_latest("SAHMREALTIME", "薩姆規則衰退指標", "", 1.0, regime_sahm),
+        "us_payems": fetch_fred_mom_diff("PAYEMS", "美國非農就業月增減", "千人", regime_payems),
+        "us_retail": fetch_fred_yoy("RSAFS", "美國零售銷售年增", regime_growth_yoy),
+        "us_umcsent": fetch_fred_latest("UMCSENT", "密西根消費者信心", "", 1.0, regime_umcsent),
+        # ③ 物價與利率（領先：利差、PPI / 同時：CPI、PCE）
         "us_cpi": fetch_fred_yoy("CPIAUCSL", "美國 CPI 年增率", regime_cpi_pce),
+        "us_core_cpi": fetch_fred_yoy("CPILFESL", "美國核心 CPI 年增率", regime_cpi_pce),
         "us_core_pce": fetch_fred_yoy("PCEPILFE", "美國核心 PCE 年增率", regime_cpi_pce),
+        "us_ppi": fetch_fred_yoy("PPIACO", "美國 PPI 生產者物價年增", regime_ppi_yoy),
         "fed_rate": fetch_fred_latest("FEDFUNDS", "Fed 聯邦基準利率", "%", 1.0, regime_fedfunds),
+        "t10y2y": fetch_fred_latest("T10Y2Y", "美債 10Y-2Y 利差", "%", 1.0, regime_yield_spread),
+        "t10y3m": fetch_fred_latest("T10Y3M", "美債 10Y-3M 利差", "%", 1.0, regime_yield_spread),
+        # ④ 貿易與投資（領先：訂單 / 同時：出口）
+        "tw_exports": fetch_fred_yoy("VALEXPTWM052N", "台灣商品出口年增（IMF/FRED）", regime_growth_yoy),
+        "us_capex_orders": fetch_fred_yoy("NEWORDER", "美國資本財新訂單年增", regime_growth_yoy),
+        # ⑤ 金融與信用（領先 / 同步）
+        "hy_oas": fetch_fred_latest("BAMLH0A0HYM2", "美國高收益債信用利差", "%", 1.0, regime_hy_oas),
+        "ig_oas": fetch_fred_latest("BAMLC0A0CM", "美國投資級債信用利差", "%", 1.0, regime_ig_oas),
+        "anfci": fetch_fred_latest("ANFCI", "芝加哥金融條件指數", "", 1.0, regime_fci),
+        "stlfsi4": fetch_fred_latest("STLFSI4", "聖路易金融壓力指數", "", 1.0, regime_fci),
         "us_m2": fetch_fred_yoy("M2SL", "美國 M2 貨幣供給年增", regime_m2_yoy),
         "fed_walcl": fetch_fred_latest("WALCL", "Fed 資產負債表（縮表）", "兆$", 1e-6),
+        # ⑥ 估值與市場調查（註：NAAIM 已於 2026-08 起改為付費訂閱制，已移除無效爬蟲）
+        "buffett": fetch_buffett_indicator(),
         "aaii": fetch_aaii_sentiment(),
-        "naaim": fetch_naaim_exposure(),
         "nsf_watch": fetch_nsf_watch(),
     }
 
     # 5. 牛 / 熊總指針計算（已去除重複共線與新聞雜訊，每個獨立維度僅投 1 票）
     VOTE_INCLUDED_KEYS = {
-        "taiex",           # 整體台股趨勢（排除 tsmc / sox / tsmc_adr_premium 重複）
-        "usdtwd",          # 匯率 / 資金流
-        "cnn_fg",          # 全球市場情緒（已內含 VIX，排除 vix 重複）
+        # 台股短線與籌碼/情緒（8 票）
+        "taiex",           # 整體台股趨勢
+        "usdtwd",          # 匯率 / 外資資金流
+        "cnn_fg",          # 全球市場情緒（內含 VIX）
         "tw_futures_oi",   # 台股期貨籌碼
         "tw_inst_spot",    # 台股現貨籌碼
         "margin",          # 散戶槓桿風險
-        "etf_ma60_dev",    # 短線位階（排除 taiex_kd 重複）
-        "taiex_ma5y_10y",  # 中長線位階
-        "etf_vol_ratio",   # 量能異常（排除 taiex_shrink_drop 重複）
-        "tnx",             # 長端利率（排除 fed_rate 重複）
-        "us_core_pce",     # 美國通膨（Fed 首選，排除 us_cpi 重複）
-        "us_m2",           # 流動性（排除 fed_walcl 重複）
-        "buffett",         # 估值基準
-        "aaii",            # 散戶調查
-        "naaim",           # 機構暴露（抓到時列入）
-        "ndc_light",       # 景氣循環（抓到時列入）
+        "etf_ma60_dev",    # 短線位階
+        "etf_vol_ratio",   # 量能異常
+        # 中長線位階 / 估值 / 調查（3 票）
+        "taiex_ma5y_10y",  # 5/10 年線長線位階
+        "buffett",         # 長線估值基準
+        "aaii",            # 散戶多空調查
+        # 五大總經維度代表（各維度取核心不重複指標）
+        "real_gdp",        # ① 總體產出（實質 GDP）
+        "ndc_light",       # ① 總體產出（台灣景氣燈號，抓到時列入）
+        "us_sahm",         # ② 就業與內需（薩姆規則衰退警示）
+        "us_retail",       # ② 就業與內需（零售銷售年增）
+        "us_core_pce",     # ③ 物價與利率（Fed 首選通膨指標）
+        "t10y2y",          # ③ 物價與利率（殖利率曲線）
+        "tnx",             # ③ 物價與利率（長端利率水位）
+        "tw_exports",      # ④ 貿易與投資（台灣商品出口年增）
+        "us_capex_orders", # ④ 貿易與投資（美國企業資本財新訂單）
+        "hy_oas",          # ⑤ 金融與信用（高收益債信用利差）
+        "anfci",           # ⑤ 金融與信用（芝加哥金融條件指數）
+        "us_m2",           # ⑤ 金融與信用（M2 貨幣供給流動性）
     }
     EXCLUDED_REASONS = {
         "tsmc": "與加權高度連動",
@@ -1420,8 +1628,18 @@ def main() -> None:
         "vix": "已內含於 CNN 恐慌貪婪",
         "taiex_kd": "與季線乖離位階重疊",
         "taiex_shrink_drop": "與量比/加權重疊",
-        "fed_rate": "與 10 年美債利率重疊",
+        "us_indpro": "與實質 GDP 同屬總體產出",
+        "us_mfg_hightech": "與實質 GDP/出口景氣重疊",
+        "us_unrate": "已彙整進薩姆規則",
+        "us_payems": "與薩姆規則同屬就業",
+        "us_umcsent": "與零售銷售同屬消費",
         "us_cpi": "與核心 PCE 通膨重疊",
+        "us_core_cpi": "與核心 PCE 通膨重疊",
+        "us_ppi": "上游通膨輔助觀察",
+        "fed_rate": "與 10 年美債利率重疊",
+        "t10y3m": "與 10Y-2Y 利差重疊",
+        "ig_oas": "與高收益債利差同屬信用",
+        "stlfsi4": "與 ANFCI 金融條件重疊",
         "fed_walcl": "與 M2 流動性重疊",
         "nsf_watch": "新聞關鍵字雜訊高",
     }
@@ -1454,10 +1672,15 @@ def main() -> None:
         "taiex_kd": "大盤 KD", "taiex_ma5y_10y": "大盤 5/10 年線",
         "taiex_shrink_drop": "指崩量縮", "tw_futures_oi": "外資期貨淨空單",
         "tw_inst_spot": "三大法人現貨", "margin": "上市融資", "cnn_fg": "CNN 恐慌貪婪",
-        "ndc_light": "景氣燈號", "buffett": "巴菲特指數", "us_cpi": "美國 CPI",
-        "us_core_pce": "核心 PCE", "fed_rate": "Fed 利率", "us_m2": "美國 M2",
-        "fed_walcl": "Fed 縮表/擴表", "aaii": "AAII 散戶", "naaim": "NAAIM 機構",
-        "nsf_watch": "國安基金",
+        "real_gdp": "實質 GDP", "us_indpro": "工業生產", "us_mfg_hightech": "高科技製造",
+        "ndc_light": "景氣燈號", "us_unrate": "失業率", "us_sahm": "薩姆規則",
+        "us_payems": "非農就業", "us_retail": "零售銷售", "us_umcsent": "消費者信心",
+        "us_cpi": "美國 CPI", "us_core_cpi": "核心 CPI", "us_core_pce": "核心 PCE",
+        "us_ppi": "美國 PPI", "fed_rate": "Fed 利率", "t10y2y": "10Y-2Y利差",
+        "t10y3m": "10Y-3M利差", "tw_exports": "台灣出口", "us_capex_orders": "資本財訂單",
+        "hy_oas": "高收益債利差", "ig_oas": "投資級債利差", "anfci": "金融條件指數",
+        "stlfsi4": "金融壓力指數", "us_m2": "美國 M2", "fed_walcl": "Fed 縮表/擴表",
+        "buffett": "巴菲特指數", "aaii": "AAII 散戶", "nsf_watch": "國安基金",
     }
     all_cards: dict[str, dict[str, Any] | None] = {**indicators, **macro}
     bull_cnt = bear_cnt = neutral_cnt = 0
