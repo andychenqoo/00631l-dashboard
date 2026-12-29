@@ -462,13 +462,13 @@
     </section>
 
     <div class="section-head">
-      <h2>中長線總經參考（自動更新）</h2>
-      <span>每週～每月變動之總經基準，來源：FRED（免金鑰公開資料）、國發會與 AAII。</span>
+      <h2>中長線總經參考（依 5 大觀察維度分類・自動更新）</h2>
+      <span>每週～每月變動之總經基準，主要來源：FRED 官方 API、data.gov.tw / 國發會與 AAII。</span>
     </div>
-    <section class="grid-4" id="macroCards"></section>
+    <div id="macroSections"></div>
 
     <footer id="footerMeta">
-      預設基準：2022-11-30 起算｜保守基準：最新交易日前推 10 年滾動｜資料每日台灣時間 14:35 透過 GitHub Actions 自動更新｜本頁面僅供數據紀錄與模型觀察，不構成投資建議。
+      預設基準：2022-11-30 起算｜保守基準：最新交易日前推 10 年滾動｜資料每日台灣時間 13:35 透過 GitHub Actions 自動更新｜本頁面僅供數據紀錄與模型觀察，不構成投資建議。
     </footer>
   </div>
 
@@ -634,7 +634,11 @@
           key: 'margin',
           title: '上市融資餘額 / 維持率',
           formatVal: (x) => x.maintenance_ratio ? `${fmt(x.maintenance_ratio, 1)}%` : `${fmt(x.close, 0)} 億`,
-          formatSub: (x) => `餘額 ${fmt(x.close, 0)} 億（${x.change !== null && x.change !== undefined ? `${x.change >= 0 ? '+' : ''}${fmt(x.change, 1)} 億` : '--'}）｜ ${x.date}`,
+          formatSub: (x) => {
+            const mrEx = x.maintenance_ratio_ex_etf ? ` ｜ 扣ETF ${fmt(x.maintenance_ratio_ex_etf, 1)}%` : '';
+            const diff = (x.change !== null && x.change !== undefined) ? `${x.change >= 0 ? '+' : ''}${fmt(x.change, 1)} 億` : '--';
+            return `餘額 ${fmt(x.close, 0)} 億（${diff}）${mrEx} ｜ ${x.date}`;
+          },
           hintDefault: '維持率經驗值：<140% 警戒 / <130% 清洗',
         },
         {
@@ -698,7 +702,7 @@
         {
           key: 'taiex_shrink_drop',
           title: '指崩量縮偵測 (^TWII)',
-          formatVal: (x) => x.triggered ? '已觸發' : '未觸發',
+          formatVal: (x) => x.close === null || x.close === undefined ? '量比暫缺' : (x.triggered ? '已觸發' : '未觸發'),
           formatSub: (x) => `漲跌 ${fmtPct(x.change_pct)} ｜ 量比 ${x.close !== null && x.close !== undefined ? `${fmt(x.close, 2)}x` : '--'}`,
           hintDefault: '單日跌 ≥1.5% 且量比 ≤0.75x 觸發',
         },
@@ -706,7 +710,8 @@
 
       document.getElementById('signalCards').innerHTML = specs.map((s) => {
         const item = ind[s.key];
-        if (!item || item.close === null || item.close === undefined) {
+        const allowNullClose = s.key === 'taiex_shrink_drop' && item && item.change_pct !== undefined;
+        if (!item || (!allowNullClose && (item.close === null || item.close === undefined))) {
           return `
             <div class="card">
               <div class="card-top">
@@ -736,45 +741,114 @@
 
     function renderMacroCards(macro) {
       const m = macro || {};
-      const specs = [
-        ['ndc_light', '國發會景氣燈號', (x) => `${x.value} 分`, '藍燈 9–16 / 綠燈 23–31 / 紅燈 38–45'],
-        ['buffett', '巴菲特指數 (美股/GDP)', (x) => `${fmt(x.value, 1)}%`, '經驗值：<130% 合理偏低 / >160% 偏高'],
-        ['us_cpi', '美國 CPI 年增率', (x) => `${fmt(x.value, 2)}%`, '經驗值：≤2.2% 達標 / >4% 通膨壓力'],
-        ['us_core_pce', '美國核心 PCE 年增率', (x) => `${fmt(x.value, 2)}%`, 'Fed 最重視通膨指標（目標 2%）'],
-        ['fed_rate', 'Fed 聯邦基準利率', (x) => `${fmt(x.value, 2)}%`, '觀察升息循環與降息空間'],
-        ['us_m2', '美國 M2 貨幣供給年增', (x) => fmtPct(x.value, 2), '<0% 流動性收縮 / 5–10% 充沛'],
-        ['fed_walcl', 'Fed 資產負債表（縮表）', (x) => `${fmt(x.value, 2)} 兆$`, '週變動負值代表持續縮表 QT'],
-        ['aaii', 'AAII 散戶多空差', (x) => fmtPct(x.value, 1), '<-20% 極度悲觀 / >+25% 極度樂觀'],
-        ['naaim', 'NAAIM 機構暴露指數', (x) => fmt(x.value, 1), '<25 極低防禦 / >100 槓桿過熱'],
-        ['nsf_watch', '國安基金動態（新聞偵測）', (x) => x.value > 0 ? `${x.value} 則` : '無動態', '近 30 日 Google 新聞關鍵字偵測'],
+      const groups = [
+        {
+          title: '① 總體產出',
+          role: '同時 / 領先',
+          desc: '判斷經濟整體是擴張、放緩或萎縮（ISM PMI 已自 FRED 移除，以高科技製造與訂單作為免費替代）',
+          items: [
+            ['real_gdp', '美國實質 GDP 季增年率', '同時', (x) => fmtPct(x.value, 1), 'SAAR；<0% 萎縮 / 1.5–3% 穩健擴張'],
+            ['us_indpro', '美國工業生產指數年增', '同時', (x) => fmtPct(x.value, 2), '製造、礦業與公用事業整體產出'],
+            ['us_mfg_hightech', '美國高科技製造生產年增', '領先/同時', (x) => fmtPct(x.value, 2), '電子與半導體循環，貼近 00631L'],
+            ['ndc_light', '國發會景氣燈號（台灣）', '同時', (x) => `${x.value} 分`, '藍燈 9–16 / 綠燈 23–31 / 紅燈 38–45'],
+          ],
+        },
+        {
+          title: '② 就業與內需',
+          role: '同時 / 落後（失業率）',
+          desc: '檢視家庭收入與消費韌性，確認景氣循環是否轉弱',
+          items: [
+            ['us_unrate', '美國失業率', '落後', (x) => `${fmt(x.value, 1)}%`, '<4% 強勁 / >4.5% 明顯轉弱'],
+            ['us_sahm', '薩姆規則衰退指標', '即時警示', (x) => fmt(x.value, 2), '≥0.50 歷史衰退警報觸發'],
+            ['us_payems', '美國非農就業月增減', '同時', (x) => `${x.value >= 0 ? '+' : ''}${fmt(x.value, 0)} 千人`, '100–250 千人穩健 / <0 負成長'],
+            ['us_retail', '美國零售銷售年增', '同時', (x) => fmtPct(x.value, 2), '美國消費占 GDP 約七成'],
+            ['us_umcsent', '密西根消費者信心指數', '領先', (x) => fmt(x.value, 1), '<60 低迷 / >75 穩健'],
+          ],
+        },
+        {
+          title: '③ 物價與利率',
+          role: '領先（利差、PPI）/ 同時（CPI、PCE）',
+          desc: '評估通膨壓力、聯準會政策空間與衰退預期',
+          items: [
+            ['us_cpi', '美國 CPI 年增率', '同時', (x) => `${fmt(x.value, 2)}%`, '≤2.2% 達標 / >4% 通膨壓力'],
+            ['us_core_cpi', '美國核心 CPI 年增率', '同時', (x) => `${fmt(x.value, 2)}%`, '剔除食品與能源之潛在通膨'],
+            ['us_core_pce', '美國核心 PCE 年增率', '同時', (x) => `${fmt(x.value, 2)}%`, 'Fed 最重視通膨指標（目標 2%）'],
+            ['us_ppi', '美國 PPI 生產者物價年增', '領先', (x) => fmtPct(x.value, 2), '上游成本傳導壓力指標'],
+            ['fed_rate', 'Fed 聯邦基準利率', '政策基準', (x) => `${fmt(x.value, 2)}%`, '觀察升息循環與降息空間'],
+            ['t10y2y', '美債 10Y-2Y 利差', '領先', (x) => fmtPct(x.value, 2), '<0% 倒掛留意景氣壓力'],
+            ['t10y3m', '美債 10Y-3M 利差', '領先', (x) => fmtPct(x.value, 2), 'Fed 衰退模型常用利差'],
+          ],
+        },
+        {
+          title: '④ 貿易與投資',
+          role: '領先（訂單）/ 同時（出口）',
+          desc: '觀察外部需求與企業擴張意願',
+          items: [
+            ['tw_exports', '台灣商品出口年增（IMF/FRED）', '同時', (x) => fmtPct(x.value, 2), '連結台灣外貿與電子業動能'],
+            ['us_capex_orders', '美國資本財新訂單年增', '領先', (x) => fmtPct(x.value, 2), '非國防不含飛機，企業 CapEx proxy'],
+          ],
+        },
+        {
+          title: '⑤ 金融與信用',
+          role: '領先 / 同步',
+          desc: '觀察資金面鬆緊與企業 / 市場信用風險',
+          items: [
+            ['hy_oas', '美國高收益債信用利差', '領先/同步', (x) => `${fmt(x.value, 2)}%`, '<3.5% 寬鬆 / >5% 信用壓力'],
+            ['ig_oas', '美國投資級債信用利差', '同步', (x) => `${fmt(x.value, 2)}%`, '<1.0% 極佳 / >1.8% 警戒'],
+            ['anfci', '芝加哥金融條件指數', '領先/同步', (x) => fmt(x.value, 2), '<0 寬鬆 / >0 緊縮'],
+            ['stlfsi4', '聖路易金融壓力指數', '同步', (x) => fmt(x.value, 2), '0 為常態 / >0 壓力高於平均'],
+            ['us_m2', '美國 M2 貨幣供給年增', '領先', (x) => fmtPct(x.value, 2), '<0% 收縮 / 5–10% 充沛'],
+            ['fed_walcl', 'Fed 資產負債表（縮表）', '政策流動性', (x) => `${fmt(x.value, 2)} 兆$`, '週變動負值代表持續縮表 QT'],
+          ],
+        },
+        {
+          title: '⑥ 估值與市場調查',
+          role: '長線參考 / 情緒輔助',
+          desc: '註：NAAIM 已於 2026-08 起改為付費訂閱制，已移除無效爬蟲',
+          items: [
+            ['buffett', '巴菲特指數 (美股/GDP)', '長線估值', (x) => `${fmt(x.value, 1)}%`, '<130% 合理偏低 / >160% 偏高'],
+            ['aaii', 'AAII 散戶多空差', '逆勢調查', (x) => fmtPct(x.value, 1), '<-20% 極度悲觀 / >+25% 極度樂觀'],
+            ['nsf_watch', '國安基金動態（新聞偵測）', '事件輔助', (x) => x.value > 0 ? `${x.value} 則` : '無動態', '近 30 日 Google 新聞偵測（不計票）'],
+          ],
+        },
       ];
 
-      document.getElementById('macroCards').innerHTML = specs.map(([key, title, valFn, hintDefault]) => {
-        const item = m[key];
-        if (!item || item.value === null || item.value === undefined) {
+      document.getElementById('macroSections').innerHTML = groups.map((g) => {
+        const cardsHtml = g.items.map(([key, title, role, valFn, hintDefault]) => {
+          const item = m[key];
+          const roleChip = `<span style="font-size:0.68rem;padding:1px 6px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);margin-left:4px;">${role}</span>`;
+          if (!item || item.value === null || item.value === undefined) {
+            return `
+              <div class="card">
+                <div class="card-top">
+                  <div class="card-label">${title}${roleChip}</div>
+                  <span class="badge" style="background:#64748b;color:#f8fafc;">待更新</span>
+                </div>
+                <div class="kpi-val">--</div>
+                <div class="kpi-sub">來源限制或待下次自動更新</div>
+                <div class="kpi-hint">${hintDefault}</div>
+              </div>
+            `;
+          }
+          const hint = (item.regime && item.regime.hint) ? item.regime.hint : hintDefault;
           return `
             <div class="card">
               <div class="card-top">
-                <div class="card-label">${title}</div>
-                <span class="badge" style="background:#64748b;color:#f8fafc;">待更新</span>
+                <div class="card-label">${title}${roleChip}</div>
+                ${renderBadge(item.regime)}
               </div>
-              <div class="kpi-val">--</div>
-              <div class="kpi-sub">待下次自動更新抓取</div>
-              <div class="kpi-hint">${hintDefault}</div>
+              <div class="kpi-val">${valFn(item)}</div>
+              <div class="kpi-sub">來源：${item.source || '--'} ｜ ${item.date || '--'}</div>
+              <div class="kpi-hint">${hint}</div>
             </div>
           `;
-        }
-        const hint = (item.regime && item.regime.hint) ? item.regime.hint : hintDefault;
+        }).join('');
         return `
-          <div class="card">
-            <div class="card-top">
-              <div class="card-label">${title}</div>
-              ${renderBadge(item.regime)}
-            </div>
-            <div class="kpi-val">${valFn(item)}</div>
-            <div class="kpi-sub">來源：${item.source || '--'} ｜ ${item.date || '--'}</div>
-            <div class="kpi-hint">${hint}</div>
+          <div style="margin: 14px 0 8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;">
+            <div style="font-weight:650;font-size:0.95rem;">${g.title} <span style="font-size:0.74rem;font-weight:500;color:var(--accent);margin-left:6px;">${g.role}</span></div>
+            <div style="font-size:0.78rem;color:var(--muted);">${g.desc}</div>
           </div>
+          <section class="grid-4">${cardsHtml}</section>
         `;
       }).join('');
     }
