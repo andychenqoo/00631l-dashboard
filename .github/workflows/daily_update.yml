@@ -2,8 +2,8 @@ name: 每日更新 00631L 對數回歸數據
 
 on:
   schedule:
-    # 台灣時間 (UTC+8) 週一至週五 14:35 自動執行（UTC 06:35）
-    - cron: '35 6 * * 1-5'
+    # 台灣時間 (UTC+8) 週一至週五 13:35 自動執行（UTC 05:35）
+    - cron: '35 5 * * 1-5'
   workflow_dispatch: # 支援手動一鍵觸發測試
 
 permissions:
