@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30 06:21:52 (TST)",
+  "updated_at": "2026-12-30 06:42:48 (TST)",
   "data_date": "2026-12-28",
   "symbol": "00631L",
   "name": "元大台灣50正2",
@@ -1022,9 +1022,12 @@
       "change": -169.68,
       "change_pct": -0.45,
       "volume": 2899500,
-      "vol_ratio_20d": 0.76,
+      "vol_ratio_20d": 0.72,
       "ma60": 42482.3,
       "ma60_dev_pct": -10.86,
+      "turnover_yi": 5451.98,
+      "turnover_date": "2026-12-29",
+      "shrink_drop": false,
       "regime": {
         "key": "normal",
         "label": "量價常態",
@@ -1053,14 +1056,14 @@
     "usdtwd": {
       "symbol": "TWD=X",
       "date": "2026-12-29",
-      "close": 32.992,
+      "close": 32.998,
       "prev_close": 32.985,
-      "change": 0.007,
-      "change_pct": 0.02,
+      "change": 0.013,
+      "change_pct": 0.04,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 32.73,
-      "ma60_dev_pct": 0.81,
+      "ma60_dev_pct": 0.83,
       "regime": {
         "key": "warn",
         "label": "台幣偏弱",
@@ -1099,6 +1102,21 @@
         "hint": "-30%~-15%"
       }
     },
+    "ma200_dev": {
+      "symbol": "200MA",
+      "date": "2026-12-28",
+      "close": -26.78,
+      "etf_ma200": 31.63,
+      "taiex_ma200": 42259.0,
+      "taiex_ma200_dev_pct": -10.39,
+      "unit": "%",
+      "regime": {
+        "key": "extreme_low",
+        "label": "深跌年線下方",
+        "color": "#10b981",
+        "hint": "長線安全邊際高"
+      }
+    },
     "etf_vol_ratio": {
       "symbol": "00631L Vol/MA20",
       "date": "2026-12-28",
@@ -1115,9 +1133,9 @@
     "tsmc_adr_premium": {
       "symbol": "TSM vs 2330",
       "date": "2026-12-29",
-      "close": 5.63,
+      "close": 5.65,
       "adr_usd": 342.59,
-      "adr_twd": 2260.55,
+      "adr_twd": 2260.96,
       "tw_close": 2140.0,
       "change": -1.56,
       "change_pct": -1.56,
@@ -1145,6 +1163,60 @@
         "label": "偏弱整理",
         "color": "#34d399",
         "hint": "-15%~-5%"
+      }
+    },
+    "ndx": {
+      "symbol": "^NDX",
+      "date": "2026-12-29",
+      "close": 27755.77,
+      "prev_close": 27924.63,
+      "change": -168.86,
+      "change_pct": -0.6,
+      "volume": 1017971000,
+      "vol_ratio_20d": 0.11,
+      "ma60": 28077.24,
+      "ma60_dev_pct": -1.14,
+      "regime": {
+        "key": "normal",
+        "label": "中性健康",
+        "color": "#60a5fa",
+        "hint": "-5%~+10%"
+      }
+    },
+    "nvda": {
+      "symbol": "NVDA",
+      "date": "2026-12-29",
+      "close": 140.11,
+      "prev_close": 141.85,
+      "change": -1.74,
+      "change_pct": -1.23,
+      "volume": 134924561,
+      "vol_ratio_20d": 0.52,
+      "ma60": 174.69,
+      "ma60_dev_pct": -19.79,
+      "regime": {
+        "key": "extreme_low",
+        "label": "弱勢超跌",
+        "color": "#10b981",
+        "hint": "<-15%"
+      }
+    },
+    "dxy": {
+      "symbol": "DX-Y.NYB",
+      "date": "2026-12-29",
+      "close": 106.78,
+      "prev_close": 106.4,
+      "change": 0.38,
+      "change_pct": 0.35,
+      "volume": 0,
+      "vol_ratio_20d": null,
+      "ma60": 103.59,
+      "ma60_dev_pct": 3.07,
+      "regime": {
+        "key": "warn",
+        "label": "美元偏強",
+        "color": "#f59e0b",
+        "hint": "留意資金回流美國"
       }
     },
     "tnx": {
@@ -1199,7 +1271,7 @@
     "taiex_shrink_drop": {
       "symbol": "TWII ShrinkDrop",
       "date": "2026-12-28",
-      "close": 0.76,
+      "close": 0.72,
       "change_pct": -0.45,
       "triggered": false,
       "unit": "x",
@@ -1237,6 +1309,25 @@
         "label": "三大法人買超",
         "color": "#10b981",
         "hint": "外資 +224.4 億"
+      }
+    },
+    "tw_valuation": {
+      "symbol": "TWSE:BWIBBU_ALL",
+      "date": "2026-12-29",
+      "close": 21.78,
+      "tsmc_pe": 21.78,
+      "tsmc_yield": 1.03,
+      "tsmc_pb": 7.93,
+      "market_median_pe": 14.84,
+      "market_median_yield": 3.81,
+      "market_median_pb": 1.41,
+      "unit": "x",
+      "source": "證交所 BWIBBU_ALL",
+      "regime": {
+        "key": "normal",
+        "label": "合理區間",
+        "color": "#60a5fa",
+        "hint": "16x~22x"
       }
     },
     "margin": {
@@ -1315,7 +1406,38 @@
         "hint": "YoY ≥ 5%"
       }
     },
+    "copper_gold": {
+      "symbol": "HG/GC*1000",
+      "date": "2026-12-29",
+      "close": 1.53,
+      "ma60": 1.538,
+      "ma60_dev_pct": -0.55,
+      "hg_close": 5.44,
+      "gc_close": 3556.2,
+      "unit": "",
+      "regime": {
+        "key": "normal",
+        "label": "中性平衡",
+        "color": "#60a5fa",
+        "hint": "較60日均 -0.5%"
+      }
+    },
     "ndc_light": null,
+    "us_icsa": {
+      "id": "ICSA",
+      "label": "首次請領失業救濟金",
+      "date": "2026-12-19",
+      "value": 181.0,
+      "prev_value": 181.0,
+      "unit": "千人",
+      "source": "FRED",
+      "regime": {
+        "key": "bull",
+        "label": "就業極強",
+        "color": "#10b981",
+        "hint": "<220k 裁員極低"
+      }
+    },
     "us_unrate": {
       "id": "UNRATE",
       "label": "美國失業率",
@@ -1449,6 +1571,24 @@
         "label": "上游通膨壓力",
         "color": "#ef4444",
         "hint": ">4.0%"
+      }
+    },
+    "wti": {
+      "symbol": "CL=F",
+      "date": "2026-12-29",
+      "close": 78.75,
+      "prev_close": 79.89,
+      "change": -1.14,
+      "change_pct": -1.43,
+      "volume": 128297,
+      "vol_ratio_20d": 0.69,
+      "ma60": 88.48,
+      "ma60_dev_pct": -11.0,
+      "regime": {
+        "key": "normal",
+        "label": "常態區間",
+        "color": "#60a5fa",
+        "hint": "$65~$85"
       }
     },
     "fed_rate": {
@@ -1616,6 +1756,25 @@
         "hint": "週變動 +0.010 兆"
       }
     },
+    "tw_valuation": {
+      "symbol": "TWSE:BWIBBU_ALL",
+      "date": "2026-12-29",
+      "close": 21.78,
+      "tsmc_pe": 21.78,
+      "tsmc_yield": 1.03,
+      "tsmc_pb": 7.93,
+      "market_median_pe": 14.84,
+      "market_median_yield": 3.81,
+      "market_median_pb": 1.41,
+      "unit": "x",
+      "source": "證交所 BWIBBU_ALL",
+      "regime": {
+        "key": "normal",
+        "label": "合理區間",
+        "color": "#60a5fa",
+        "hint": "16x~22x"
+      }
+    },
     "buffett": {
       "id": "BUFFETT_EST",
       "label": "巴菲特指數 (美股/GDP 估算)",
@@ -1645,27 +1804,27 @@
       }
     },
     "nsf_watch": {
-      "id": "NSF:RSS",
-      "label": "國安基金動態（新聞偵測）",
-      "date": "2026-12-23",
-      "value": 15,
-      "headline": "國安基金擴編至 1 兆元！立法院初審通過，有望加碼至 2 兆嗎？第 10",
+      "id": "NSF:RSS7D",
+      "label": "國安基金動態（近 7 日重大授權/退場）",
+      "date": "2026-12-24",
+      "value": 1,
+      "headline": "批國安基金是石器時代產物陳冲自己變石器腦？忘了15年前親自宣布啟動護盤民",
       "unit": "則",
       "source": "Google News RSS",
       "regime": {
         "key": "bull",
-        "label": "護盤訊號升溫",
+        "label": "重大授權/進場",
         "color": "#10b981",
-        "hint": "近30日相關 15 則"
+        "hint": "批國安基金是石器時代產物陳冲自己變石器腦？忘了15年前親自宣布啟動護盤民"
       }
     }
   },
   "bull_bear": {
-    "bull_count": 10,
-    "bear_count": 7,
-    "neutral_count": 5,
-    "total_count": 22,
-    "bull_pct": 58.8,
+    "bull_count": 12,
+    "bear_count": 8,
+    "neutral_count": 8,
+    "total_count": 28,
+    "bull_pct": 60.0,
     "verdict": "明顯偏牛",
     "verdict_color": "#ef4444",
     "items": [
@@ -1685,9 +1844,19 @@
         "bias": "bull"
       },
       {
+        "key": "ma200_dev",
+        "label": "00631L 年線乖離",
+        "bias": "bull"
+      },
+      {
         "key": "etf_vol_ratio",
         "label": "00631L 量比",
         "bias": "bull"
+      },
+      {
+        "key": "dxy",
+        "label": "美元指數",
+        "bias": "bear"
       },
       {
         "key": "tnx",
@@ -1710,6 +1879,11 @@
         "bias": "bull"
       },
       {
+        "key": "tw_valuation",
+        "label": "台股/台積電估值",
+        "bias": "neutral"
+      },
+      {
         "key": "margin",
         "label": "上市融資",
         "bias": "neutral"
@@ -1722,6 +1896,16 @@
       {
         "key": "real_gdp",
         "label": "實質 GDP",
+        "bias": "bull"
+      },
+      {
+        "key": "copper_gold",
+        "label": "銅金比",
+        "bias": "neutral"
+      },
+      {
+        "key": "us_icsa",
+        "label": "初領失業金",
         "bias": "bull"
       },
       {
@@ -1738,6 +1922,11 @@
         "key": "us_core_pce",
         "label": "核心 PCE",
         "bias": "bear"
+      },
+      {
+        "key": "wti",
+        "label": "WTI 原油",
+        "bias": "neutral"
       },
       {
         "key": "t10y2y",
@@ -1802,6 +1991,16 @@
         "reason": "與加權/台積電高度連動"
       },
       {
+        "key": "ndx",
+        "label": "那指 100",
+        "reason": "與費半/台積電高度連動"
+      },
+      {
+        "key": "nvda",
+        "label": "輝達",
+        "reason": "與費半/台積電高度連動"
+      },
+      {
         "key": "taiex_kd",
         "label": "大盤 KD",
         "reason": "與季線乖離位階重疊"
@@ -1809,7 +2008,7 @@
       {
         "key": "taiex_shrink_drop",
         "label": "指崩量縮",
-        "reason": "與量比/加權重疊"
+        "reason": "已整併入加權指數卡"
       },
       {
         "key": "us_indpro",
@@ -1829,7 +2028,7 @@
       {
         "key": "us_payems",
         "label": "非農就業",
-        "reason": "與薩姆規則同屬就業"
+        "reason": "與初領失業金/薩姆規則重疊"
       },
       {
         "key": "us_umcsent",
@@ -1839,12 +2038,12 @@
       {
         "key": "us_cpi",
         "label": "美國 CPI",
-        "reason": "與核心 PCE 通膨重疊"
+        "reason": "已整併入核心 PCE 卡"
       },
       {
         "key": "us_core_cpi",
         "label": "核心 CPI",
-        "reason": "與核心 PCE 通膨重疊"
+        "reason": "已整併入核心 PCE 卡"
       },
       {
         "key": "us_ppi",
@@ -1859,17 +2058,17 @@
       {
         "key": "t10y3m",
         "label": "10Y-3M利差",
-        "reason": "與 10Y-2Y 利差重疊"
+        "reason": "已整併入殖利率利差卡"
       },
       {
         "key": "ig_oas",
         "label": "投資級債利差",
-        "reason": "與高收益債利差同屬信用"
+        "reason": "已整併入信用利差卡"
       },
       {
         "key": "stlfsi4",
         "label": "金融壓力指數",
-        "reason": "與 ANFCI 金融條件重疊"
+        "reason": "已整併入金融條件卡"
       },
       {
         "key": "fed_walcl",
@@ -1879,7 +2078,7 @@
       {
         "key": "nsf_watch",
         "label": "國安基金",
-        "reason": "新聞關鍵字雜訊高"
+        "reason": "事件輔助不計票"
       }
     ]
   }
