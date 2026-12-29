@@ -490,14 +490,14 @@
         <div class="subtitle" id="bbSubText">待載入指標數據</div>
       </div>
       <div style="display:flex;height:16px;border-radius:999px;overflow:hidden;background:var(--surface-2);margin:12px 0 10px;border:1px solid var(--border);">
-        <div id="bbBarBear" style="width:33%;background:#10b981;transition:width 0.3s;"></div>
-        <div id="bbBarNeutral" style="width:34%;background:#475569;transition:width 0.3s;"></div>
         <div id="bbBarBull" style="width:33%;background:#ef4444;transition:width 0.3s;"></div>
+        <div id="bbBarNeutral" style="width:34%;background:#475569;transition:width 0.3s;"></div>
+        <div id="bbBarBear" style="width:33%;background:#10b981;transition:width 0.3s;"></div>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-bottom:8px;">
-        <span id="bbLabelBear">熊（偏空/警戒）：0</span>
-        <span id="bbLabelNeutral">中性：0</span>
         <span id="bbLabelBull">牛（偏多/買點）：0</span>
+        <span id="bbLabelNeutral">中性：0</span>
+        <span id="bbLabelBear">熊（偏空/警戒）：0</span>
       </div>
       <div class="subscore-grid">
         <div class="subscore-box">
@@ -507,9 +507,9 @@
           </div>
           <div class="subscore-val" id="bbShortText">--</div>
           <div class="subscore-bar">
-            <div id="bbShortBear" style="width:0%;background:#10b981;"></div>
-            <div id="bbShortNeutral" style="width:100%;background:#475569;"></div>
             <div id="bbShortBull" style="width:0%;background:#ef4444;"></div>
+            <div id="bbShortNeutral" style="width:100%;background:#475569;"></div>
+            <div id="bbShortBear" style="width:0%;background:#10b981;"></div>
           </div>
         </div>
         <div class="subscore-box">
@@ -519,9 +519,9 @@
           </div>
           <div class="subscore-val" id="bbMacroText">--</div>
           <div class="subscore-bar">
-            <div id="bbMacroBear" style="width:0%;background:#10b981;"></div>
-            <div id="bbMacroNeutral" style="width:100%;background:#475569;"></div>
             <div id="bbMacroBull" style="width:0%;background:#ef4444;"></div>
+            <div id="bbMacroNeutral" style="width:100%;background:#475569;"></div>
+            <div id="bbMacroBear" style="width:0%;background:#10b981;"></div>
           </div>
         </div>
       </div>
@@ -711,10 +711,10 @@
       `;
     }
 
-    function renderMacroCardItem(m, [key, title, role, valFn, hintDefault]) {
+    function renderMacroCardItem(m, [key, title, role, valFn, hintDefault, extraSubFn]) {
       const item = m[key];
       const roleChip = `<span style="font-size:0.68rem;padding:1px 6px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);margin-left:4px;">${role}</span>`;
-      if (!item || item.value === null || item.value === undefined) {
+      if (!item || (item.value === null && item.close === null) || (item.value === undefined && item.close === undefined)) {
         return `
           <div class="card">
             <div class="card-top">
@@ -728,17 +728,36 @@
         `;
       }
       const hint = (item.regime && item.regime.hint) ? item.regime.hint : hintDefault;
+      const subExtra = extraSubFn ? ` ｜ ${extraSubFn(m)}` : '';
       return `
         <div class="card">
           <div class="card-top">
             <div class="card-label">${title}${roleChip}</div>
             ${renderBadge(item.regime)}
           </div>
-          <div class="kpi-val">${valFn(item)}</div>
-          <div class="kpi-sub">來源：${item.source || '--'} ｜ ${item.date || '--'}</div>
+          <div class="kpi-val">${valFn(item, m)}</div>
+          <div class="kpi-sub">來源：${item.source || '--'} ｜ ${item.date || '--'}${subExtra}</div>
           <div class="kpi-hint">${hint}</div>
         </div>
       `;
+    }
+
+    function evalCardBiasClient(key, item) {
+      if (!item) return null;
+      const val = item.close !== undefined ? item.close : item.value;
+      if (val === null || val === undefined) return null;
+      const rk = (item.regime && item.regime.key) ? item.regime.key : '';
+      if (['bull', 'strong', 'extreme_low', 'low'].includes(rk)) return 'bull';
+      if (['danger', 'extreme_high', 'warn', 'high'].includes(rk)) return 'bear';
+      if (key === 'taiex') {
+        if (item.change_pct > 0.3) return 'bull';
+        if (item.change_pct < -0.3) return 'bear';
+      }
+      return 'neutral';
+    }
+
+    function renderGroupBiasTag(bull, bear) {
+      return `<span style="font-size:0.72rem;font-weight:600;margin-left:6px;"><span style="color:#fca5a5;">牛${bull}</span> / <span style="color:#6ee7b7;">熊${bear}</span></span>`;
     }
 
     function renderIntegratedIndicators(indicators, macro) {
@@ -750,8 +769,13 @@
           key: 'taiex',
           title: '加權指數 (^TWII)',
           formatVal: (x) => fmt(x.close, 2),
-          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
-          hintDefault: '單日跌≥1000點或量比≥1.5x 亮燈',
+          formatSub: (x) => {
+            const tv = x.turnover_yi ? ` ｜ 成交 ${fmt(x.turnover_yi, 0)} 億` : '';
+            const vr = x.vol_ratio_20d ? ` (${fmt(x.vol_ratio_20d, 2)}x)` : '';
+            const sd = x.shrink_drop ? ' ｜ <strong style="color:#34d399;">指崩量縮</strong>' : '';
+            return `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span>${tv}${vr}${sd} ｜ ${x.date}`;
+          },
+          hintDefault: '整合證交所成交金額與指崩量縮 / 千點崩跌燈號',
         },
         {
           key: 'tsmc',
@@ -818,6 +842,13 @@
           hintDefault: '經驗值：<-30% 極端恐慌 / >+25% 過熱',
         },
         {
+          key: 'ma200_dev',
+          title: '00631L / 大盤年線乖離 (200MA)',
+          formatVal: (x) => fmtPct(x.close, 2),
+          formatSub: (x) => `00631L 年線 ${fmt(x.etf_ma200, 2)} ｜ 大盤 ${fmt(x.taiex_ma200, 0)} (${fmtPct(x.taiex_ma200_dev_pct, 1)})`,
+          hintDefault: '200MA 為中長期牛熊分界線',
+        },
+        {
           key: 'tsmc_adr_premium',
           title: '台積電 ADR 溢價率 (TSM)',
           formatVal: (x) => fmtPct(x.close, 2),
@@ -830,6 +861,27 @@
           formatVal: (x) => fmt(x.close, 2),
           formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ 季線乖離 ${fmtPct(x.ma60_dev_pct)}`,
           hintDefault: '隔日台積電與加權開盤風向球',
+        },
+        {
+          key: 'ndx',
+          title: '那斯達克 100 (^NDX)',
+          formatVal: (x) => fmt(x.close, 0),
+          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 0)} (${fmtPct(x.change_pct)})</span> ｜ 季線乖離 ${fmtPct(x.ma60_dev_pct)}`,
+          hintDefault: '美國大型科技與 AI 權值風向',
+        },
+        {
+          key: 'nvda',
+          title: '輝達 (NVDA)',
+          formatVal: (x) => `$${fmt(x.close, 2)}`,
+          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ 季線乖離 ${fmtPct(x.ma60_dev_pct)}`,
+          hintDefault: 'AI 供應鏈與台積電核心連動指標',
+        },
+        {
+          key: 'dxy',
+          title: '美元指數 (DXY)',
+          formatVal: (x) => fmt(x.close, 2),
+          formatSub: (x) => `<span class="${x.change >= 0 ? 'up' : 'down'}">${x.change >= 0 ? '+' : ''}${fmt(x.change, 2)} (${fmtPct(x.change_pct)})</span> ｜ ${x.date}`,
+          hintDefault: '全球風險資產總開關：<98 友善 / >107 逆風',
         },
         {
           key: 'tnx',
@@ -859,13 +911,6 @@
           formatSub: (x) => `5年線 ${fmt(x.ma5y, 0)} ｜ 10年線 ${x.ma10y ? fmt(x.ma10y, 0) : '--'} (${x.dist_10y_pct !== null && x.dist_10y_pct !== undefined ? fmtPct(x.dist_10y_pct, 1) : '--'})`,
           hintDefault: '跌破 5/10 年線屬歷史長線價值區',
         },
-        {
-          key: 'taiex_shrink_drop',
-          title: '指崩量縮偵測 (^TWII)',
-          formatVal: (x) => x.close === null || x.close === undefined ? '量比暫缺' : (x.triggered ? '已觸發' : '未觸發'),
-          formatSub: (x) => `漲跌 ${fmtPct(x.change_pct)} ｜ 量比 ${x.close !== null && x.close !== undefined ? `${fmt(x.close, 2)}x` : '--'}`,
-          hintDefault: '單日跌 ≥1.5% 且量比 ≤0.75x 觸發',
-        },
       ];
 
       const groups = [
@@ -874,8 +919,9 @@
           tabLabel: '短線籌碼與技術',
           title: '短線籌碼、情緒與技術面',
           role: '高頻 / 每日',
-          desc: '最貼近 00631L 短線轉折與隔日開盤風向',
+          desc: '整合台股籌碼、年線、美元指數、AI 權值風向（指崩量縮已併入置頂加權指數卡）',
           count: shortSpecs.length,
+          keys: shortSpecs.map(s => [s.key, ind]),
           html: `<section class="grid-4">${shortSpecs.map(s => renderSignalCardItem(ind, s)).join('')}</section>`,
         },
         {
@@ -883,11 +929,12 @@
           tabLabel: '① 總體產出',
           title: '① 總體產出',
           role: '同時 / 領先',
-          desc: '判斷經濟整體是擴張、放緩或萎縮（ISM PMI 已自 FRED 移除，以高科技製造與訂單作為免費替代）',
+          desc: '判斷經濟擴張、放緩或萎縮（銅金比與高科技製造補充景氣領先動能）',
           items: [
             ['real_gdp', '美國實質 GDP 季增年率', '同時', (x) => fmtPct(x.value, 1), 'SAAR；<0% 萎縮 / 1.5–3% 穩健擴張'],
             ['us_indpro', '美國工業生產指數年增', '同時', (x) => fmtPct(x.value, 2), '製造、礦業與公用事業整體產出'],
             ['us_mfg_hightech', '美國高科技製造生產年增', '領先/同時', (x) => fmtPct(x.value, 2), '電子與半導體循環，貼近 00631L'],
+            ['copper_gold', '銅金比 (HG/GC×1000)', '領先', (x) => fmt(x.close, 3), '銅反映需求、金反映避險，景氣領先指標'],
             ['ndc_light', '國發會景氣燈號（台灣）', '同時', (x) => `${x.value} 分`, '藍燈 9–16 / 綠燈 23–31 / 紅燈 38–45'],
           ],
         },
@@ -895,9 +942,10 @@
           id: 'labor',
           tabLabel: '② 就業與內需',
           title: '② 就業與內需',
-          role: '同時 / 落後（失業率）',
-          desc: '檢視家庭收入與消費韌性，確認景氣循環是否轉弱',
+          role: '週領先 / 同時 / 落後',
+          desc: '檢視家庭收入與消費韌性（新增週頻初領失業救濟金 ICSA）',
           items: [
+            ['us_icsa', '首次請領失業救濟金 (ICSA)', '週領先', (x) => `${fmt(x.value, 0)} 千人`, '較非農快 2–3 週；>300k 衰退警報'],
             ['us_unrate', '美國失業率', '落後', (x) => `${fmt(x.value, 1)}%`, '<4% 強勁 / >4.5% 明顯轉弱'],
             ['us_sahm', '薩姆規則衰退指標', '即時警示', (x) => fmt(x.value, 2), '≥0.50 歷史衰退警報觸發'],
             ['us_payems', '美國非農就業月增減', '同時', (x) => `${x.value >= 0 ? '+' : ''}${fmt(x.value, 0)} 千人`, '100–250 千人穩健 / <0 負成長'],
@@ -909,16 +957,14 @@
           id: 'prices',
           tabLabel: '③ 物價與利率',
           title: '③ 物價與利率',
-          role: '領先（利差、PPI）/ 同時（CPI、PCE）',
-          desc: '評估通膨壓力、聯準會政策空間與衰退預期',
+          role: '領先（利差、PPI、原油）/ 同時（PCE）',
+          desc: '已整併 CPI/核心CPI 至核心 PCE 卡、10Y-3M 至殖利率利差卡，並新增 WTI 原油',
           items: [
-            ['us_cpi', '美國 CPI 年增率', '同時', (x) => `${fmt(x.value, 2)}%`, '≤2.2% 達標 / >4% 通膨壓力'],
-            ['us_core_cpi', '美國核心 CPI 年增率', '同時', (x) => `${fmt(x.value, 2)}%`, '剔除食品與能源之潛在通膨'],
-            ['us_core_pce', '美國核心 PCE 年增率', '同時', (x) => `${fmt(x.value, 2)}%`, 'Fed 最重視通膨指標（目標 2%）'],
+            ['us_core_pce', '美國核心 PCE（含 CPI）', '同時', (x) => `${fmt(x.value, 2)}%`, 'Fed 最重視通膨指標（目標 2%）', (mm) => `CPI ${mm.us_cpi ? fmt(mm.us_cpi.value, 2) + '%' : '--'} / 核心CPI ${mm.us_core_cpi ? fmt(mm.us_core_cpi.value, 2) + '%' : '--'}`],
             ['us_ppi', '美國 PPI 生產者物價年增', '領先', (x) => fmtPct(x.value, 2), '上游成本傳導壓力指標'],
+            ['wti', 'WTI 原油期貨 (CL=F)', '領先', (x) => `$${fmt(x.close, 2)}`, '前瞻未來 1–3 月通膨壓力：<65 友善 / >85 警戒'],
             ['fed_rate', 'Fed 聯邦基準利率', '政策基準', (x) => `${fmt(x.value, 2)}%`, '觀察升息循環與降息空間'],
-            ['t10y2y', '美債 10Y-2Y 利差', '領先', (x) => fmtPct(x.value, 2), '<0% 倒掛留意景氣壓力'],
-            ['t10y3m', '美債 10Y-3M 利差', '領先', (x) => fmtPct(x.value, 2), 'Fed 衰退模型常用利差'],
+            ['t10y2y', '美債殖利率利差（10Y-2Y / 3M）', '領先', (x) => fmtPct(x.value, 2), '<0% 倒掛留意景氣壓力', (mm) => `10Y-3M ${mm.t10y3m ? fmtPct(mm.t10y3m.value, 2) : '--'}`],
           ],
         },
         {
@@ -937,12 +983,10 @@
           tabLabel: '⑤ 金融與信用',
           title: '⑤ 金融與信用',
           role: '領先 / 同步',
-          desc: '觀察資金面鬆緊與企業 / 市場信用風險',
+          desc: '已整併信用利差（HY/IG）與金融條件/壓力（ANFCI/STLFSI4）',
           items: [
-            ['hy_oas', '美國高收益債信用利差', '領先/同步', (x) => `${fmt(x.value, 2)}%`, '<3.5% 寬鬆 / >5% 信用壓力'],
-            ['ig_oas', '美國投資級債信用利差', '同步', (x) => `${fmt(x.value, 2)}%`, '<1.0% 極佳 / >1.8% 警戒'],
-            ['anfci', '芝加哥金融條件指數', '領先/同步', (x) => fmt(x.value, 2), '<0 寬鬆 / >0 緊縮'],
-            ['stlfsi4', '聖路易金融壓力指數', '同步', (x) => fmt(x.value, 2), '0 為常態 / >0 壓力高於平均'],
+            ['hy_oas', '美國信用利差（HY / IG）', '領先/同步', (x) => `${fmt(x.value, 2)}%`, '主值高收益債 HY：<3.5% 寬鬆 / >5% 壓力', (mm) => `IG 投資級 ${mm.ig_oas ? fmt(mm.ig_oas.value, 2) + '%' : '--'}`],
+            ['anfci', '金融條件 / 壓力指數', '領先/同步', (x) => fmt(x.value, 2), '主值芝加哥 ANFCI：<0 寬鬆 / >0 緊縮', (mm) => `STLFSI4 ${mm.stlfsi4 ? fmt(mm.stlfsi4.value, 2) : '--'}`],
             ['us_m2', '美國 M2 貨幣供給年增', '領先', (x) => fmtPct(x.value, 2), '<0% 收縮 / 5–10% 充沛'],
             ['fed_walcl', 'Fed 資產負債表（縮表）', '政策流動性', (x) => `${fmt(x.value, 2)} 兆$`, '週變動負值代表持續縮表 QT'],
           ],
@@ -952,21 +996,36 @@
           tabLabel: '⑥ 估值與調查',
           title: '⑥ 估值與市場調查',
           role: '長線參考 / 情緒輔助',
-          desc: '註：NAAIM 已於 2026-08 起改為付費訂閱制，已移除無效爬蟲',
+          desc: '新增證交所台股/台積電本益比殖利率；國安基金僅偵測近 7 日重大授權/退場',
           items: [
+            ['tw_valuation', '台積電 / 上市估值 (BWIBBU_ALL)', '長線估值', (x) => `${fmt(x.close, 1)}x`, '台積電 PE：<16 偏低 / >28 偏貴', (mm) => `殖利率 ${mm.tw_valuation && mm.tw_valuation.tsmc_yield !== null ? mm.tw_valuation.tsmc_yield + '%' : '--'} / 全市場中位PE ${mm.tw_valuation && mm.tw_valuation.market_median_pe ? mm.tw_valuation.market_median_pe + 'x' : '--'}`],
             ['buffett', '巴菲特指數 (美股/GDP)', '長線估值', (x) => `${fmt(x.value, 1)}%`, '<130% 合理偏低 / >160% 偏高'],
             ['aaii', 'AAII 散戶多空差', '逆勢調查', (x) => fmtPct(x.value, 1), '<-20% 極度悲觀 / >+25% 極度樂觀'],
-            ['nsf_watch', '國安基金動態（新聞偵測）', '事件輔助', (x) => x.value > 0 ? `${x.value} 則` : '無動態', '近 30 日 Google 新聞偵測（不計票）'],
+            ['nsf_watch', '國安基金動態（近 7 日）', '事件輔助', (x) => x.value > 0 ? `${x.value} 則` : '無動態', '僅偵測近 7 日重大授權 / 退場（不計票）'],
           ],
         },
       ];
+
+      // 計算每個分類的牛/熊數量（左牛右熊一致排序，不含重複總計判定）
+      const calcGroupStats = (g) => {
+        const list = g.keys ? g.keys : g.items.map(it => [it[0], m]);
+        let bull = 0, bear = 0, neu = 0;
+        list.forEach(([k, src]) => {
+          const b = evalCardBiasClient(k, src[k]);
+          if (b === 'bull') bull++;
+          else if (b === 'bear') bear++;
+          else if (b === 'neutral') neu++;
+        });
+        return { bull, bear, neu };
+      };
+      groups.forEach(g => { g.stats = calcGroupStats(g); });
 
       const totalCount = groups.reduce((acc, g) => acc + (g.count || g.items.length), 0);
       const tabBtns = [
         `<button class="tab-btn ${currentTab === 'all' ? 'active' : ''}" data-tab="all" type="button">全部 (${totalCount})</button>`,
         ...groups.map(g => {
           const c = g.count || g.items.length;
-          return `<button class="tab-btn ${currentTab === g.id ? 'active' : ''}" data-tab="${g.id}" type="button">${g.tabLabel} (${c})</button>`;
+          return `<button class="tab-btn ${currentTab === g.id ? 'active' : ''}" data-tab="${g.id}" type="button">${g.tabLabel} (${c}) · 牛${g.stats.bull}/熊${g.stats.bear}</button>`;
         }),
       ];
       document.getElementById('unifiedTabs').innerHTML = tabBtns.join('');
@@ -976,7 +1035,12 @@
         const body = g.html || `<section class="grid-4">${g.items.map(it => renderMacroCardItem(m, it)).join('')}</section>`;
         return `
           <div class="group-header">
-            <div style="font-weight:650;font-size:0.95rem;">${g.title} <span style="font-size:0.74rem;font-weight:500;color:var(--accent);margin-left:6px;">${g.role}</span></div>
+            <div style="font-weight:650;font-size:0.95rem;">
+              ${g.title}
+              <span style="font-size:0.74rem;font-weight:500;color:var(--accent);margin-left:6px;">${g.role}</span>
+              ${renderGroupBiasTag(g.stats.bull, g.stats.bear)}
+              <span style="font-size:0.72rem;color:var(--muted);margin-left:4px;">（中${g.stats.neu}）</span>
+            </div>
             <div style="font-size:0.78rem;color:var(--muted);">${g.desc}</div>
           </div>
           ${body}
@@ -1005,18 +1069,18 @@
       document.getElementById('bbScoreText').textContent =
         `牛 ${bb.bull_count} 項 vs 熊 ${bb.bear_count} 項（有效多空 ${decided} 項，偏牛比例 ${fmt(bb.bull_pct, 1)}%）`;
       document.getElementById('bbSubText').textContent =
-        `共彙整 ${bb.total_count} 張已取得數據之卡片（中性觀望 ${bb.neutral_count} 項）`;
+        `共彙整 ${bb.total_count} 張已取得數據之獨立維度（中性觀望 ${bb.neutral_count} 項）`;
 
       const total = Math.max(1, bb.total_count);
-      document.getElementById('bbBarBear').style.width = `${(bb.bear_count / total) * 100}%`;
-      document.getElementById('bbBarNeutral').style.width = `${(bb.neutral_count / total) * 100}%`;
       document.getElementById('bbBarBull').style.width = `${(bb.bull_count / total) * 100}%`;
-      document.getElementById('bbLabelBear').textContent = `熊（偏空/警戒）：${bb.bear_count} 項`;
-      document.getElementById('bbLabelNeutral').textContent = `中性：${bb.neutral_count} 項`;
+      document.getElementById('bbBarNeutral').style.width = `${(bb.neutral_count / total) * 100}%`;
+      document.getElementById('bbBarBear').style.width = `${(bb.bear_count / total) * 100}%`;
       document.getElementById('bbLabelBull').textContent = `牛（偏多/買點）：${bb.bull_count} 項`;
+      document.getElementById('bbLabelNeutral').textContent = `中性：${bb.neutral_count} 項`;
+      document.getElementById('bbLabelBear').textContent = `熊（偏空/警戒）：${bb.bear_count} 項`;
 
       const SHORT_VOTE_KEYS = new Set([
-        'taiex', 'usdtwd', 'cnn_fg', 'tw_futures_oi', 'tw_inst_spot', 'margin', 'etf_ma60_dev', 'etf_vol_ratio',
+        'taiex', 'usdtwd', 'dxy', 'cnn_fg', 'tw_futures_oi', 'tw_inst_spot', 'margin', 'etf_ma60_dev', 'ma200_dev', 'etf_vol_ratio',
       ]);
       const calcSub = (arr) => {
         const bull = arr.filter(x => x.bias === 'bull').length;
@@ -1040,9 +1104,9 @@
         document.getElementById(`${prefix}Text`).textContent =
           `牛 ${res.bull} vs 熊 ${res.bear}（中性 ${res.neu}，偏牛 ${fmt(res.pct, 0)}%）`;
         const t = Math.max(1, res.total);
-        document.getElementById(`${prefix}Bear`).style.width = `${(res.bear / t) * 100}%`;
-        document.getElementById(`${prefix}Neutral`).style.width = `${(res.neu / t) * 100}%`;
         document.getElementById(`${prefix}Bull`).style.width = `${(res.bull / t) * 100}%`;
+        document.getElementById(`${prefix}Neutral`).style.width = `${(res.neu / t) * 100}%`;
+        document.getElementById(`${prefix}Bear`).style.width = `${(res.bear / t) * 100}%`;
       };
       applySub('bbShort', shortRes);
       applySub('bbMacro', macroRes);
@@ -1058,8 +1122,11 @@
         divEl.style.display = 'none';
       }
 
+      // Chips 也統一由左至右：牛 → 中 → 熊
+      const orderMap = { bull: 0, neutral: 1, bear: 2 };
+      const sortedItems = [...items].sort((a, b) => (orderMap[a.bias] ?? 1) - (orderMap[b.bias] ?? 1));
       const chipsEl = document.getElementById('bbChips');
-      chipsEl.innerHTML = (bb.items || []).map(it => {
+      chipsEl.innerHTML = sortedItems.map(it => {
         const bg = it.bias === 'bull' ? 'rgba(239,68,68,0.18)' : (it.bias === 'bear' ? 'rgba(16,185,129,0.18)' : 'rgba(100,116,139,0.2)');
         const fg = it.bias === 'bull' ? '#fca5a5' : (it.bias === 'bear' ? '#6ee7b7' : '#cbd5e1');
         const tag = it.bias === 'bull' ? '牛' : (it.bias === 'bear' ? '熊' : '中');
