@@ -539,6 +539,66 @@ def regime_fci(val: float) -> dict[str, str]:
     return make_regime("danger", "顯著緊縮", "#ef4444", ">0.5 系統壓力高")
 
 
+def regime_dxy(val: float) -> dict[str, str]:
+    if val < 98:
+        return make_regime("bull", "弱勢美元", "#10b981", "有利新興市場與台股")
+    if val <= 103:
+        return make_regime("normal", "中性區間", "#60a5fa", "98~103")
+    if val <= 107:
+        return make_regime("warn", "美元偏強", "#f59e0b", "留意資金回流美國")
+    return make_regime("danger", "強美元逆風", "#ef4444", ">107 風險資產承壓")
+
+
+def regime_wti(val: float) -> dict[str, str]:
+    if val < 65:
+        return make_regime("bull", "低油價友善", "#10b981", "通膨壓力偏低")
+    if val <= 85:
+        return make_regime("normal", "常態區間", "#60a5fa", "$65~$85")
+    if val <= 100:
+        return make_regime("warn", "通膨推升警戒", "#f59e0b", "$85~$100")
+    return make_regime("danger", "高油價逆風", "#ef4444", ">$100 停滯性通膨風險")
+
+
+def regime_copper_gold(dev_pct: float) -> dict[str, str]:
+    if dev_pct >= 5:
+        return make_regime("bull", "景氣偏好擴張", "#10b981", f"較60日均 {dev_pct:+.1f}%")
+    if dev_pct <= -5:
+        return make_regime("warn", "避險情緒升溫", "#f59e0b", f"較60日均 {dev_pct:+.1f}%")
+    return make_regime("normal", "中性平衡", "#60a5fa", f"較60日均 {dev_pct:+.1f}%")
+
+
+def regime_ma200_dev(val: float) -> dict[str, str]:
+    if val < -15:
+        return make_regime("extreme_low", "深跌年線下方", "#10b981", "長線安全邊際高")
+    if val < 0:
+        return make_regime("low", "年線下方", "#34d399", "低於牛熊分界線")
+    if val <= 20:
+        return make_regime("normal", "年線多頭區", "#60a5fa", "0%~+20% 健康趨勢")
+    if val <= 35:
+        return make_regime("warn", "年線乖離偏大", "#f59e0b", "+20%~+35% 留意震盪")
+    return make_regime("danger", "年線正乖離過熱", "#ef4444", ">+35% 追高風險大")
+
+
+def regime_icsa(val_k: float) -> dict[str, str]:
+    if val_k < 220:
+        return make_regime("bull", "就業極強", "#10b981", "<220k 裁員極低")
+    if val_k <= 260:
+        return make_regime("normal", "常態水位", "#60a5fa", "220k~260k")
+    if val_k <= 300:
+        return make_regime("warn", "轉弱警戒", "#f59e0b", "260k~300k 留意景氣")
+    return make_regime("danger", "衰退警報", "#ef4444", ">300k 失業潮升溫")
+
+
+def regime_tw_pe(pe: float) -> dict[str, str]:
+    if pe < 16:
+        return make_regime("bull", "估值偏低", "#10b981", "<16x 長線買點")
+    if pe <= 22:
+        return make_regime("normal", "合理區間", "#60a5fa", "16x~22x")
+    if pe <= 28:
+        return make_regime("warn", "估值偏高", "#f59e0b", "22x~28x")
+    return make_regime("danger", "估值昂貴", "#ef4444", ">28x 須靠獲利高成長支撐")
+
+
 # ====== 行情與外部資料抓取 ======
 def fetch_indicator(symbol: str, days: int = 180) -> tuple[dict[str, Any] | None, pd.DataFrame]:
     start = (datetime.now(TZ_TW) - timedelta(days=days)).strftime("%Y-%m-%d")
@@ -1037,13 +1097,222 @@ def fetch_fred_mom_diff(series_id: str, label: str, unit: str, regime_fn) -> dic
         return None
 
 
+def fetch_twse_turnover() -> dict[str, Any] | None:
+    """從證交所 FMTQIK 抓取真實大盤成交金額（億元）與近 20 日均量比。"""
+    try:
+        now_tw = datetime.now(TZ_TW)
+        cur_ym = now_tw.strftime("%Y%m01")
+        prev_dt = now_tw.replace(day=1) - timedelta(days=1)
+        prev_ym = prev_dt.strftime("%Y%m01")
+        rows: list[list[Any]] = []
+        for ym in (prev_ym, cur_ym):
+            resp = requests.get(
+                f"https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json&date={ym}",
+                headers=HTTP_HEADERS,
+                timeout=15,
+            )
+            if resp.status_code == 200:
+                j = resp.json()
+                if j.get("stat") == "OK" and j.get("data"):
+                    rows.extend(j["data"])
+        if not rows:
+            # 備援 OpenAPI
+            resp = requests.get("https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK", headers=HTTP_HEADERS, timeout=15)
+            if resp.status_code == 200:
+                arr = resp.json()
+                if isinstance(arr, list) and arr:
+                    last = arr[-1]
+                    tv = parse_number(last.get("TradeValue"))
+                    dr = str(last.get("Date", "")).strip()
+                    if tv is not None:
+                        return {
+                            "date": dr,
+                            "turnover_yi": round(tv / 1e8, 2),
+                            "turnover_ratio_20d": None,
+                            "source": "證交所 OpenAPI",
+                        }
+            return None
+        parsed: list[tuple[str, float]] = []
+        for r in rows:
+            # [日期民國, 成交股數, 成交金額, 成交筆數, 發行量加權股價指數, 漲跌點數]
+            dr = str(r[0]).strip()
+            parts = dr.split("/")
+            if len(parts) == 3 and parts[0].isdigit():
+                ds = f"{int(parts[0]) + 1911}-{parts[1].zfill(2)}-{parts[2].zfill(2)}"
+            else:
+                ds = dr
+            tv = parse_number(r[2])
+            if tv is not None and tv > 0:
+                parsed.append((ds, tv / 1e8))
+        if not parsed:
+            return None
+        parsed.sort(key=lambda x: x[0])
+        latest_date, latest_yi = parsed[-1]
+        ratio = None
+        if len(parsed) >= 11:
+            hist_window = [v for _, v in parsed[-21:-1]]
+            avg = sum(hist_window) / len(hist_window)
+            if avg > 0:
+                ratio = round(latest_yi / avg, 2)
+        return {
+            "date": latest_date,
+            "turnover_yi": round(latest_yi, 2),
+            "turnover_ratio_20d": ratio,
+            "source": "證交所 FMTQIK",
+        }
+    except Exception as exc:
+        print(f"[WARN] 證交所 FMTQIK 成交金額抓取失敗：{exc}")
+        return None
+
+
+def fetch_twse_valuation() -> dict[str, Any] | None:
+    """從證交所 BWIBBU_ALL 抓取台股上市本益比/殖利率中位數與台積電(2330)估值。"""
+    try:
+        resp = requests.get(
+            "https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL",
+            headers=HTTP_HEADERS,
+            timeout=15,
+        )
+        if resp.status_code != 200:
+            print(f"[WARN] 證交所 BWIBBU_ALL HTTP {resp.status_code}")
+            return None
+        arr = resp.json()
+        if not isinstance(arr, list) or not arr:
+            return None
+        pes = []
+        yields = []
+        pbs = []
+        tsmc_pe = tsmc_dy = tsmc_pb = None
+        date_str = datetime.now(TZ_TW).strftime("%Y-%m-%d")
+        for row in arr:
+            code = str(row.get("Code", "")).strip()
+            pe = parse_number(row.get("PEratio"))
+            dy = parse_number(row.get("DividendYield"))
+            pb = parse_number(row.get("PBratio"))
+            if pe is not None and 0 < pe < 150:
+                pes.append(pe)
+            if dy is not None and 0 <= dy < 30:
+                yields.append(dy)
+            if pb is not None and 0 < pb < 30:
+                pbs.append(pb)
+            if code == "2330":
+                tsmc_pe, tsmc_dy, tsmc_pb = pe, dy, pb
+                dr = str(row.get("Date", "")).strip()
+                if len(dr) == 8 and dr.isdigit():
+                    date_str = f"{dr[:4]}-{dr[4:6]}-{dr[6:]}"
+                elif len(dr) == 7 and dr.isdigit():
+                    date_str = f"{int(dr[:3]) + 1911}-{dr[3:5]}-{dr[5:]}"
+        med_pe = round(float(np.median(pes)), 2) if pes else None
+        med_dy = round(float(np.median(yields)), 2) if yields else None
+        med_pb = round(float(np.median(pbs)), 2) if pbs else None
+        main_pe = tsmc_pe if tsmc_pe is not None else med_pe
+        if main_pe is None:
+            return None
+        return {
+            "symbol": "TWSE:BWIBBU_ALL",
+            "date": date_str,
+            "close": round(main_pe, 2),
+            "tsmc_pe": round(tsmc_pe, 2) if tsmc_pe is not None else None,
+            "tsmc_yield": round(tsmc_dy, 2) if tsmc_dy is not None else None,
+            "tsmc_pb": round(tsmc_pb, 2) if tsmc_pb is not None else None,
+            "market_median_pe": med_pe,
+            "market_median_yield": med_dy,
+            "market_median_pb": med_pb,
+            "unit": "x",
+            "source": "證交所 BWIBBU_ALL",
+            "regime": regime_tw_pe(main_pe),
+        }
+    except Exception as exc:
+        print(f"[WARN] 證交所估值 BWIBBU_ALL 抓取失敗：{exc}")
+        return None
+
+
 def fetch_ndc_business_light() -> dict[str, Any] | None:
-    """彈性嘗試從 data.gov.tw dataset 6099 XML / 國發會 API 取得最新景氣對策信號分數。"""
+    """彈性嘗試多種官方管道取得國發會景氣對策信號分數（含 POST lightscore 與主計總處 API）。"""
     diag: list[str] = []
-    # 1. data.gov.tw 資料集 6099 官方 XML 下載點
+    # 1. 國發會隱藏 POST JSON API: /n/json/lightscore
+    try:
+        resp = requests.post(
+            "https://index.ndc.gov.tw/n/json/lightscore",
+            headers={**HTTP_HEADERS, "Referer": "https://index.ndc.gov.tw/n/zh_tw"},
+            timeout=12,
+        )
+        if resp.status_code == 200 and len(resp.text) > 20:
+            data = resp.json()
+            text_blob = json.dumps(data, ensure_ascii=False)
+            m = re.findall(r"(\d{4})[-/]?(\d{2})[^0-9]{0,25}(\d{1,2})", text_blob)
+            if isinstance(data, list) and data:
+                last = data[-1]
+                sc = parse_number(last.get("score") or last.get("y") or last.get("value"))
+                ds = str(last.get("date") or last.get("x") or "")
+                if sc is not None and 9 <= sc <= 45:
+                    return {
+                        "id": "NDC:POST",
+                        "label": "國發會景氣燈號",
+                        "date": ds,
+                        "value": int(round(sc)),
+                        "unit": "分",
+                        "source": "國發會 JSON",
+                        "regime": regime_ndc_score(sc),
+                    }
+            if m:
+                yyyy, mm, sc_s = m[-1]
+                sc = float(sc_s)
+                if 9 <= sc <= 45 and 2020 <= int(yyyy) <= 2030:
+                    return {
+                        "id": "NDC:POST",
+                        "label": "國發會景氣燈號",
+                        "date": f"{yyyy}-{mm}",
+                        "value": int(round(sc)),
+                        "unit": "分",
+                        "source": "國發會 JSON",
+                        "regime": regime_ndc_score(sc),
+                    }
+            diag.append(f"post_ls:未匹配(len={len(resp.text)})")
+        else:
+            diag.append(f"post_ls:HTTP {resp.status_code}")
+    except Exception as exc:
+        diag.append(f"post_ls:{type(exc).__name__}")
+
+    # 2. 主計總處總體統計資料庫 (nstatdb.dgbas.gov.tw, funid=A120101010)
+    try:
+        now_roc = datetime.now(TZ_TW).year - 1911
+        ym_start = f"{now_roc - 1}01"
+        ym_end = f"{now_roc}12"
+        dgbas_url = (
+            f"https://nstatdb.dgbas.gov.tw/dgbasall/webMain.aspx?"
+            f"sys=220&ym={ym_start}&ymt={ym_end}&kind=21&type=1&funid=A120101010&cycle=1&outmode=12&utf=1"
+        )
+        resp = requests.get(dgbas_url, headers=HTTP_HEADERS, timeout=15)
+        if resp.status_code == 200 and len(resp.text) > 50:
+            # 嘗試 JSON 格式或 HTML/CSV
+            if resp.text.strip().startswith(("{", "[")):
+                txt = resp.text
+                if "對策信號" in txt or "綜合判斷分數" in txt:
+                    m = re.findall(r"(\d{4})[年/\-](\d{1,2})[^0-9]{0,30}(\d{2})", txt)
+                    if m:
+                        yy, mm, sc_s = m[-1]
+                        sc = float(sc_s)
+                        if 9 <= sc <= 45:
+                            return {
+                                "id": "DGBAS:A120101010",
+                                "label": "國發會景氣燈號",
+                                "date": f"{yy}-{mm.zfill(2)}",
+                                "value": int(round(sc)),
+                                "unit": "分",
+                                "source": "主計總處",
+                                "regime": regime_ndc_score(sc),
+                            }
+            diag.append(f"dgbas:未匹配(len={len(resp.text)})")
+        else:
+            diag.append(f"dgbas:HTTP {resp.status_code}")
+    except Exception as exc:
+        diag.append(f"dgbas:{type(exc).__name__}")
+
+    # 3. data.gov.tw 資料集 6099 官方 XML
     xml_url = "https://www.ndc.gov.tw/LatestFile.aspx?n=9D32B61B1E56E558&sms=9D3CAFD318C60877&s=C367F13BF38C5711&type=xml"
     try:
-        resp = requests.get(xml_url, headers=HTTP_HEADERS, timeout=12)
+        resp = requests.get(xml_url, headers=HTTP_HEADERS, timeout=10)
         if resp.status_code == 200 and len(resp.content) > 100:
             text = resp.content.decode("utf-8-sig", errors="ignore")
             matches = re.findall(
@@ -1070,72 +1339,35 @@ def fetch_ndc_business_light() -> dict[str, Any] | None:
     except Exception as exc:
         diag.append(f"xml6099:{type(exc).__name__}")
 
-    # 2. 國發會景氣指標查詢系統 JSON
+    # 4. 國發會景氣指標查詢系統 GET JSON
     try:
-        url = "https://index.ndc.gov.tw/n/json/data/eco/indicators"
         resp = requests.get(
-            url,
+            "https://index.ndc.gov.tw/n/json/data/eco/indicators",
             headers={**HTTP_HEADERS, "Referer": "https://index.ndc.gov.tw/n/zh_tw/data/eco/indicators"},
-            timeout=12,
+            timeout=10,
         )
         if resp.status_code == 200:
             data = resp.json()
             line_map = data.get("line") or {}
             line_data = (line_map.get("12") or {}).get("data") or []
-            if not line_data:
-                for item in line_map.values():
-                    if isinstance(item, dict) and ("對策信號" in str(item.get("name", "")) or "景氣" in str(item.get("name", ""))):
-                        line_data = item.get("data") or []
-                        if line_data:
-                            break
             if line_data:
                 last = line_data[-1]
                 score = parse_number(last.get("y"))
-                date_str = str(last.get("x", ""))
                 if score is not None:
                     return {
                         "id": "NDC:LIGHT",
                         "label": "國發會景氣燈號",
-                        "date": date_str,
+                        "date": str(last.get("x", "")),
                         "value": int(round(score)),
                         "unit": "分",
                         "source": "國發會",
                         "regime": regime_ndc_score(score),
                     }
-            diag.append("index_json:結構未匹配")
+            diag.append("index_json:未匹配")
         else:
             diag.append(f"index_json:HTTP {resp.status_code}")
     except Exception as exc:
         diag.append(f"index_json:{type(exc).__name__}")
-
-    # 3. 備援：ws.ndc.gov.tw CSV
-    try:
-        resp = requests.get(
-            "https://ws.ndc.gov.tw/Download.ashx?u=LzAwMS9hZG1pbmlzdHJhdG9yLzEwL3JlbGZpbGUvNTc4MS82MzkyL2VjNjJhY2JjLTMxM2MtNDNkMi1hYjI1LWY5YTI1YTYyM2RkOS5jc3Y%3D&n=5pmv5rCj5oyH5q2j5L+h6JmfLnhtbA%3D%3D",
-            headers=HTTP_HEADERS,
-            timeout=12,
-        )
-        if resp.status_code == 200 and len(resp.content) > 100:
-            text = resp.content.decode("utf-8-sig", errors="ignore")
-            nums = re.findall(r"(\d{4}-\d{2})[^0-9]{1,10}(\d{1,2})", text)
-            if nums:
-                dt_str, sc_str = nums[-1]
-                score = float(sc_str)
-                if 9 <= score <= 45:
-                    return {
-                        "id": "NDC:OPEN",
-                        "label": "國發會景氣燈號",
-                        "date": dt_str,
-                        "value": int(round(score)),
-                        "unit": "分",
-                        "source": "data.gov.tw",
-                        "regime": regime_ndc_score(score),
-                    }
-            diag.append(f"ws_csv:未匹配(len={len(text)})")
-        else:
-            diag.append(f"ws_csv:HTTP {resp.status_code}")
-    except Exception as exc:
-        diag.append(f"ws_csv:{type(exc).__name__}")
 
     print(f"[WARN] 國發會景氣燈號皆未取得（{' | '.join(diag)}）")
     return None
@@ -1197,23 +1429,25 @@ def fetch_naaim_exposure() -> dict[str, Any] | None:
 
 
 def fetch_nsf_watch() -> dict[str, Any] | None:
-    """透過 Google News RSS 半自動偵測近 30 天『國安基金』護盤/退場動態。"""
+    """透過 Google News RSS 僅偵測近 7 日『國安基金』重大授權 / 退場新聞。"""
     try:
         import xml.etree.ElementTree as ET
         from email.utils import parsedate_to_datetime
 
-        url = "https://news.google.com/rss/search?q=%E5%9C%8B%E5%AE%89%E5%9F%BA%E9%87%91+%E8%AD%B7%E7%9B%A4+OR+%E9%80%80%E5%A0%B4&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"
+        url = "https://news.google.com/rss/search?q=%E5%9C%8B%E5%AE%89%E5%9F%BA%E9%87%91+%28%E6%8E%88%E6%AC%8A+OR+%E6%AD%A3%E5%BC%8F%E9%80%B2%E5%A0%B4+OR+%E5%95%9F%E5%8B%95%E8%AD%B7%E7%9B%A4+OR+%E6%B1%BA%E8%AD%B0%E9%80%80%E5%A0%B4+OR+%E5%81%9C%E6%AD%A2%E8%AD%B7%E7%9B%A4+OR+%E5%AE%A3%E5%B8%83%E9%80%80%E5%A0%B4%29&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"
         resp = requests.get(url, headers=HTTP_HEADERS, timeout=12)
         if resp.status_code != 200:
             return None
         root = ET.fromstring(resp.content)
-        cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=7)
         in_market = 0
         exit_cnt = 0
         latest_title = ""
         latest_date = ""
         for item in root.findall("./channel/item")[:15]:
             title = (item.findtext("title") or "").strip()
+            if "國安基金" not in title:
+                continue
             pub_raw = item.findtext("pubDate") or ""
             try:
                 pub_dt = parsedate_to_datetime(pub_raw)
@@ -1221,45 +1455,49 @@ def fetch_nsf_watch() -> dict[str, Any] | None:
                     continue
                 dt_str = pub_dt.astimezone(TZ_TW).strftime("%Y-%m-%d")
             except Exception:
-                dt_str = datetime.now(TZ_TW).strftime("%Y-%m-%d")
+                continue
+            hit_in = any(w in title for w in ("授權", "正式進場", "啟動護盤"))
+            hit_exit = any(w in title for w in ("決議退場", "停止護盤", "宣布退場"))
+            if not (hit_in or hit_exit):
+                continue
             if not latest_title:
                 latest_title = title.split(" - ")[0][:36]
                 latest_date = dt_str
-            if any(w in title for w in ("進場", "護盤", "授權", "啟動", "續抱")):
+            if hit_in:
                 in_market += 1
-            if any(w in title for w in ("退場", "解除", "停止護盤")):
+            if hit_exit:
                 exit_cnt += 1
         if in_market == 0 and exit_cnt == 0:
             return {
-                "id": "NSF:RSS",
-                "label": "國安基金動態（新聞偵測）",
-                "date": latest_date or datetime.now(TZ_TW).strftime("%Y-%m-%d"),
+                "id": "NSF:RSS7D",
+                "label": "國安基金動態（近 7 日重大授權/退場）",
+                "date": datetime.now(TZ_TW).strftime("%Y-%m-%d"),
                 "value": 0,
-                "headline": latest_title or "近 30 日無重大護盤/退場新聞",
+                "headline": "近 7 日無重大授權或退場公告",
                 "unit": "",
                 "source": "Google News RSS",
-                "regime": make_regime("normal", "靜觀待命", "#60a5fa", latest_title or "近30日無異常新聞"),
+                "regime": make_regime("normal", "近7日無動態", "#60a5fa", "僅偵測重大授權 / 退場"),
             }
-        if in_market > exit_cnt:
+        if in_market >= exit_cnt:
             return {
-                "id": "NSF:RSS",
-                "label": "國安基金動態（新聞偵測）",
+                "id": "NSF:RSS7D",
+                "label": "國安基金動態（近 7 日重大授權/退場）",
                 "date": latest_date,
                 "value": in_market,
                 "headline": latest_title,
                 "unit": "則",
                 "source": "Google News RSS",
-                "regime": make_regime("bull", "護盤訊號升溫", "#10b981", f"近30日相關 {in_market} 則"),
+                "regime": make_regime("bull", "重大授權/進場", "#10b981", latest_title),
             }
         return {
-            "id": "NSF:RSS",
-            "label": "國安基金動態（新聞偵測）",
+            "id": "NSF:RSS7D",
+            "label": "國安基金動態（近 7 日重大授權/退場）",
             "date": latest_date,
             "value": exit_cnt,
             "headline": latest_title,
             "unit": "則",
             "source": "Google News RSS",
-            "regime": make_regime("warn", "退場討論升溫", "#f59e0b", f"近30日相關 {exit_cnt} 則"),
+            "regime": make_regime("warn", "重大退場公告", "#f59e0b", latest_title),
         }
     except Exception as exc:
         print(f"[WARN] 國安基金 RSS 偵測失敗：{exc}")
@@ -1373,9 +1611,30 @@ def main() -> None:
     vix, _ = fetch_indicator("^VIX", days=160)
     sox, _ = fetch_indicator("^SOX", days=160)
     tnx, _ = fetch_indicator("^TNX", days=160)
+    dxy, _ = fetch_indicator("DX-Y.NYB", days=160)
+    ndx, _ = fetch_indicator("^NDX", days=160)
+    nvda, _ = fetch_indicator("NVDA", days=160)
+    wti, _ = fetch_indicator("CL=F", days=160)
+    _, hg_df = fetch_indicator("HG=F", days=160)
+    _, gc_df = fetch_indicator("GC=F", days=160)
+
+    # 證交所真實上市成交金額（FMTQIK），取代 Yahoo ^TWII 常出現 Volume=0
+    twse_tv = fetch_twse_turnover()
+    if taiex and twse_tv:
+        taiex["turnover_yi"] = twse_tv["turnover_yi"]
+        taiex["turnover_date"] = twse_tv["date"]
+        if twse_tv.get("turnover_ratio_20d") is not None:
+            taiex["vol_ratio_20d"] = twse_tv["turnover_ratio_20d"]
 
     if taiex:
-        taiex["regime"] = regime_taiex(taiex["change"], taiex.get("vol_ratio_20d"))
+        vr_t = taiex.get("vol_ratio_20d")
+        cp_t = taiex.get("change_pct", 0.0)
+        is_shrink_drop = (vr_t is not None and cp_t <= -1.5 and vr_t <= 0.75)
+        taiex["shrink_drop"] = is_shrink_drop
+        if is_shrink_drop:
+            taiex["regime"] = make_regime("low", "指崩量縮觸發", "#34d399", f"跌 {cp_t:.2f}% 且量比 {vr_t:.2f}x")
+        else:
+            taiex["regime"] = regime_taiex(taiex["change"], vr_t)
     if tsmc:
         tsmc["regime"] = (
             regime_ma60_dev(tsmc["ma60_dev_pct"])
@@ -1394,6 +1653,43 @@ def main() -> None:
         )
     if tnx:
         tnx["regime"] = regime_tnx(tnx["close"])
+    if dxy:
+        dxy["regime"] = regime_dxy(dxy["close"])
+    if ndx:
+        ndx["regime"] = (
+            regime_ma60_dev(ndx["ma60_dev_pct"])
+            if ndx.get("ma60_dev_pct") is not None
+            else make_regime("normal", "觀察中", "#60a5fa", "")
+        )
+    if nvda:
+        nvda["regime"] = (
+            regime_ma60_dev(nvda["ma60_dev_pct"])
+            if nvda.get("ma60_dev_pct") is not None
+            else make_regime("normal", "觀察中", "#60a5fa", "")
+        )
+    if wti:
+        wti["regime"] = regime_wti(wti["close"])
+
+    # 銅金比 (HG=F / GC=F × 1000)
+    copper_gold = None
+    if hg_df is not None and not hg_df.empty and gc_df is not None and not gc_df.empty:
+        cg = pd.concat([hg_df["Close"].rename("hg"), gc_df["Close"].rename("gc")], axis=1).dropna()
+        if len(cg) >= 20:
+            ratio_s = (cg["hg"] / cg["gc"]) * 1000.0
+            last_r = float(ratio_s.iloc[-1])
+            ma60_r = float(ratio_s.tail(60).mean())
+            dev_r = (last_r - ma60_r) / ma60_r * 100.0 if ma60_r else 0.0
+            copper_gold = {
+                "symbol": "HG/GC*1000",
+                "date": cg.index[-1].strftime("%Y-%m-%d"),
+                "close": round(last_r, 3),
+                "ma60": round(ma60_r, 3),
+                "ma60_dev_pct": round(dev_r, 2),
+                "hg_close": round(float(cg["hg"].iloc[-1]), 3),
+                "gc_close": round(float(cg["gc"].iloc[-1]), 1),
+                "unit": "",
+                "regime": regime_copper_gold(dev_r),
+            }
 
     # 台積電 ADR 溢價率
     tsmc_adr_premium = None
@@ -1522,9 +1818,26 @@ def main() -> None:
             "regime": sd_reg,
         }
 
+    # 00631L & 大盤 200MA 年線乖離率
+    etf_ma200_val = float(df["AdjClose"].rolling(200).mean().iloc[-1]) if len(df) >= 200 else None
+    etf_ma200_dev = calc_pct_dist(latest_close, etf_ma200_val) if etf_ma200_val else None
+    taiex_ma200_val = float(taiex_df["Close"].rolling(200).mean().iloc[-1]) if (taiex_df is not None and len(taiex_df) >= 200) else None
+    taiex_ma200_dev = calc_pct_dist(float(taiex_df["Close"].iloc[-1]), taiex_ma200_val) if taiex_ma200_val else None
+    ma200_dev_card = {
+        "symbol": "200MA",
+        "date": latest_date,
+        "close": etf_ma200_dev,
+        "etf_ma200": round(etf_ma200_val, 2) if etf_ma200_val else None,
+        "taiex_ma200": round(taiex_ma200_val, 0) if taiex_ma200_val else None,
+        "taiex_ma200_dev_pct": taiex_ma200_dev,
+        "unit": "%",
+        "regime": regime_ma200_dev(etf_ma200_dev) if etf_ma200_dev is not None else make_regime("na", "待更新", "#64748b", ""),
+    }
+
     # 官方 / 彈性外部指標
     tw_futures_oi = fetch_taifex_foreign_oi()
     tw_inst_spot = fetch_twse_spot_inst()
+    tw_valuation = fetch_twse_valuation()
     margin = fetch_twse_margin()
     if margin:
         mr_info = fetch_margin_maintenance_ratio()
@@ -1542,37 +1855,45 @@ def main() -> None:
         "usdtwd": usdtwd,
         "vix": vix,
         "etf_ma60_dev": etf_ma60_card,
+        "ma200_dev": ma200_dev_card,
         "etf_vol_ratio": etf_vol_ratio_card,
         "tsmc_adr_premium": tsmc_adr_premium,
         "sox": sox,
+        "ndx": ndx,
+        "nvda": nvda,
+        "dxy": dxy,
         "tnx": tnx,
         "taiex_kd": taiex_kd,
         "taiex_ma5y_10y": taiex_ma5y_10y,
         "taiex_shrink_drop": taiex_shrink_drop,
         "tw_futures_oi": tw_futures_oi,
         "tw_inst_spot": tw_inst_spot,
+        "tw_valuation": tw_valuation,
         "margin": margin,
         "cnn_fg": cnn_fg,
     }
 
-    # 4. 中長線總經參考（依 5 大觀察維度 + 估值/調查分類，走 FRED 官方 API 穩定更新）
+    # 4. 中長線總經參考（依 5 大觀察維度 + 估值/調查分類，走 FRED / yfinance / 官方 API）
     macro = {
         # ① 總體產出（同時 / 領先）
         "real_gdp": fetch_fred_latest("A191RL1Q225SBEA", "美國實質 GDP 季增年率", "%", 1.0, regime_real_gdp),
         "us_indpro": fetch_fred_yoy("INDPRO", "美國工業生產指數年增", regime_growth_yoy),
         "us_mfg_hightech": fetch_fred_yoy("IPG334S", "美國高科技製造生產年增", regime_growth_yoy),
+        "copper_gold": copper_gold,
         "ndc_light": fetch_ndc_business_light(),
-        # ② 就業與內需（同時 / 落後）
+        # ② 就業與內需（同時 / 落後 / 週領先）
+        "us_icsa": fetch_fred_latest("ICSA", "首次請領失業救濟金", "千人", 1e-3, regime_icsa),
         "us_unrate": fetch_fred_latest("UNRATE", "美國失業率", "%", 1.0, regime_unrate),
         "us_sahm": fetch_fred_latest("SAHMREALTIME", "薩姆規則衰退指標", "", 1.0, regime_sahm),
         "us_payems": fetch_fred_mom_diff("PAYEMS", "美國非農就業月增減", "千人", regime_payems),
         "us_retail": fetch_fred_yoy("RSAFS", "美國零售銷售年增", regime_growth_yoy),
         "us_umcsent": fetch_fred_latest("UMCSENT", "密西根消費者信心", "", 1.0, regime_umcsent),
-        # ③ 物價與利率（領先：利差、PPI / 同時：CPI、PCE）
+        # ③ 物價與利率（領先：利差、PPI、原油 / 同時：CPI、PCE）
         "us_cpi": fetch_fred_yoy("CPIAUCSL", "美國 CPI 年增率", regime_cpi_pce),
         "us_core_cpi": fetch_fred_yoy("CPILFESL", "美國核心 CPI 年增率", regime_cpi_pce),
         "us_core_pce": fetch_fred_yoy("PCEPILFE", "美國核心 PCE 年增率", regime_cpi_pce),
         "us_ppi": fetch_fred_yoy("PPIACO", "美國 PPI 生產者物價年增", regime_ppi_yoy),
+        "wti": wti,
         "fed_rate": fetch_fred_latest("FEDFUNDS", "Fed 聯邦基準利率", "%", 1.0, regime_fedfunds),
         "t10y2y": fetch_fred_latest("T10Y2Y", "美債 10Y-2Y 利差", "%", 1.0, regime_yield_spread),
         "t10y3m": fetch_fred_latest("T10Y3M", "美債 10Y-3M 利差", "%", 1.0, regime_yield_spread),
@@ -1586,7 +1907,8 @@ def main() -> None:
         "stlfsi4": fetch_fred_latest("STLFSI4", "聖路易金融壓力指數", "", 1.0, regime_fci),
         "us_m2": fetch_fred_yoy("M2SL", "美國 M2 貨幣供給年增", regime_m2_yoy),
         "fed_walcl": fetch_fred_latest("WALCL", "Fed 資產負債表（縮表）", "兆$", 1e-6),
-        # ⑥ 估值與市場調查（註：NAAIM 已於 2026-08 起改為付費訂閱制，已移除無效爬蟲）
+        # ⑥ 估值與市場調查
+        "tw_valuation": tw_valuation,
         "buffett": fetch_buffett_indicator(),
         "aaii": fetch_aaii_sentiment(),
         "nsf_watch": fetch_nsf_watch(),
@@ -1594,26 +1916,32 @@ def main() -> None:
 
     # 5. 牛 / 熊總指針計算（已去除重複共線與新聞雜訊，每個獨立維度僅投 1 票）
     VOTE_INCLUDED_KEYS = {
-        # 台股短線與籌碼/情緒（8 票）
-        "taiex",           # 整體台股趨勢
-        "usdtwd",          # 匯率 / 外資資金流
+        # 台股短線與籌碼/情緒
+        "taiex",           # 整體台股趨勢（含成交金額與指崩量縮）
+        "usdtwd",          # 台幣匯率
+        "dxy",             # 美元指數（全球資金總開關）
         "cnn_fg",          # 全球市場情緒（內含 VIX）
         "tw_futures_oi",   # 台股期貨籌碼
         "tw_inst_spot",    # 台股現貨籌碼
         "margin",          # 散戶槓桿風險
-        "etf_ma60_dev",    # 短線位階
-        "etf_vol_ratio",   # 量能異常
-        # 中長線位階 / 估值 / 調查（3 票）
+        "etf_ma60_dev",    # 00631L 短線乖離
+        "ma200_dev",       # 00631L 年線乖離（牛熊分界線）
+        "etf_vol_ratio",   # 00631L 量能異常
+        # 中長線位階 / 估值 / 調查
         "taiex_ma5y_10y",  # 5/10 年線長線位階
-        "buffett",         # 長線估值基準
+        "tw_valuation",    # 台股/台積電本益比估值
+        "buffett",         # 美股長線估值基準
         "aaii",            # 散戶多空調查
-        # 五大總經維度代表（各維度取核心不重複指標）
+        # 五大總經維度代表
         "real_gdp",        # ① 總體產出（實質 GDP）
-        "ndc_light",       # ① 總體產出（台灣景氣燈號，抓到時列入）
-        "us_sahm",         # ② 就業與內需（薩姆規則衰退警示）
+        "copper_gold",     # ① 總體產出（銅金比領先）
+        "ndc_light",       # ① 總體產出（景氣燈號，抓到時列入）
+        "us_icsa",         # ② 就業與內需（週頻初領失業金）
+        "us_sahm",         # ② 就業與內需（薩姆規則）
         "us_retail",       # ② 就業與內需（零售銷售年增）
-        "us_core_pce",     # ③ 物價與利率（Fed 首選通膨指標）
-        "t10y2y",          # ③ 物價與利率（殖利率曲線）
+        "us_core_pce",     # ③ 物價與利率（Fed 首選通膨，含 CPI）
+        "wti",             # ③ 物價與利率（WTI 原油通膨前瞻）
+        "t10y2y",          # ③ 物價與利率（美債殖利率利差）
         "tnx",             # ③ 物價與利率（長端利率水位）
         "tw_exports",      # ④ 貿易與投資（台灣商品出口年增）
         "us_capex_orders", # ④ 貿易與投資（美國企業資本財新訂單）
@@ -1624,24 +1952,26 @@ def main() -> None:
     EXCLUDED_REASONS = {
         "tsmc": "與加權高度連動",
         "sox": "與加權/台積電高度連動",
+        "ndx": "與費半/台積電高度連動",
+        "nvda": "與費半/台積電高度連動",
         "tsmc_adr_premium": "與台積電高度連動",
         "vix": "已內含於 CNN 恐慌貪婪",
         "taiex_kd": "與季線乖離位階重疊",
-        "taiex_shrink_drop": "與量比/加權重疊",
+        "taiex_shrink_drop": "已整併入加權指數卡",
         "us_indpro": "與實質 GDP 同屬總體產出",
         "us_mfg_hightech": "與實質 GDP/出口景氣重疊",
         "us_unrate": "已彙整進薩姆規則",
-        "us_payems": "與薩姆規則同屬就業",
+        "us_payems": "與初領失業金/薩姆規則重疊",
         "us_umcsent": "與零售銷售同屬消費",
-        "us_cpi": "與核心 PCE 通膨重疊",
-        "us_core_cpi": "與核心 PCE 通膨重疊",
+        "us_cpi": "已整併入核心 PCE 卡",
+        "us_core_cpi": "已整併入核心 PCE 卡",
         "us_ppi": "上游通膨輔助觀察",
         "fed_rate": "與 10 年美債利率重疊",
-        "t10y3m": "與 10Y-2Y 利差重疊",
-        "ig_oas": "與高收益債利差同屬信用",
-        "stlfsi4": "與 ANFCI 金融條件重疊",
+        "t10y3m": "已整併入殖利率利差卡",
+        "ig_oas": "已整併入信用利差卡",
+        "stlfsi4": "已整併入金融條件卡",
         "fed_walcl": "與 M2 流動性重疊",
-        "nsf_watch": "新聞關鍵字雜訊高",
+        "nsf_watch": "事件輔助不計票",
     }
 
     def eval_bias(card_key: str, item: dict[str, Any] | None) -> str | None:
@@ -1667,20 +1997,24 @@ def main() -> None:
     excluded_items = []
     name_map = {
         "taiex": "加權指數", "tsmc": "台積電", "usdtwd": "台幣匯率", "vix": "VIX",
-        "etf_ma60_dev": "00631L 季線乖離", "etf_vol_ratio": "00631L 量比",
-        "tsmc_adr_premium": "台積電 ADR 溢價", "sox": "費半指數", "tnx": "10年美債",
-        "taiex_kd": "大盤 KD", "taiex_ma5y_10y": "大盤 5/10 年線",
+        "etf_ma60_dev": "00631L 季線乖離", "ma200_dev": "00631L 年線乖離",
+        "etf_vol_ratio": "00631L 量比", "tsmc_adr_premium": "台積電 ADR 溢價",
+        "sox": "費半指數", "ndx": "那指 100", "nvda": "輝達", "dxy": "美元指數",
+        "tnx": "10年美債", "taiex_kd": "大盤 KD", "taiex_ma5y_10y": "大盤 5/10 年線",
         "taiex_shrink_drop": "指崩量縮", "tw_futures_oi": "外資期貨淨空單",
-        "tw_inst_spot": "三大法人現貨", "margin": "上市融資", "cnn_fg": "CNN 恐慌貪婪",
+        "tw_inst_spot": "三大法人現貨", "tw_valuation": "台股/台積電估值",
+        "margin": "上市融資", "cnn_fg": "CNN 恐慌貪婪",
         "real_gdp": "實質 GDP", "us_indpro": "工業生產", "us_mfg_hightech": "高科技製造",
-        "ndc_light": "景氣燈號", "us_unrate": "失業率", "us_sahm": "薩姆規則",
+        "copper_gold": "銅金比", "ndc_light": "景氣燈號",
+        "us_icsa": "初領失業金", "us_unrate": "失業率", "us_sahm": "薩姆規則",
         "us_payems": "非農就業", "us_retail": "零售銷售", "us_umcsent": "消費者信心",
         "us_cpi": "美國 CPI", "us_core_cpi": "核心 CPI", "us_core_pce": "核心 PCE",
-        "us_ppi": "美國 PPI", "fed_rate": "Fed 利率", "t10y2y": "10Y-2Y利差",
-        "t10y3m": "10Y-3M利差", "tw_exports": "台灣出口", "us_capex_orders": "資本財訂單",
-        "hy_oas": "高收益債利差", "ig_oas": "投資級債利差", "anfci": "金融條件指數",
-        "stlfsi4": "金融壓力指數", "us_m2": "美國 M2", "fed_walcl": "Fed 縮表/擴表",
-        "buffett": "巴菲特指數", "aaii": "AAII 散戶", "nsf_watch": "國安基金",
+        "us_ppi": "美國 PPI", "wti": "WTI 原油", "fed_rate": "Fed 利率",
+        "t10y2y": "10Y-2Y利差", "t10y3m": "10Y-3M利差", "tw_exports": "台灣出口",
+        "us_capex_orders": "資本財訂單", "hy_oas": "高收益債利差", "ig_oas": "投資級債利差",
+        "anfci": "金融條件指數", "stlfsi4": "金融壓力指數", "us_m2": "美國 M2",
+        "fed_walcl": "Fed 縮表/擴表", "buffett": "巴菲特指數", "aaii": "AAII 散戶",
+        "nsf_watch": "國安基金",
     }
     all_cards: dict[str, dict[str, Any] | None] = {**indicators, **macro}
     bull_cnt = bear_cnt = neutral_cnt = 0
