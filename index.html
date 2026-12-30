@@ -1176,7 +1176,8 @@
 
       document.getElementById('kpiClose').textContent = fmt(q.close);
       const chgCls = q.change >= 0 ? 'up' : 'down';
-      document.getElementById('kpiChange').innerHTML = `<span class="${chgCls}">${q.change >= 0 ? '+' : ''}${fmt(q.change)} (${fmtPct(q.change_pct)})</span> ｜ 昨收 ${fmt(q.prev_close)}`;
+      const prevTag = q.prev_date ? `（${q.prev_date.slice(5)}）` : '';
+      document.getElementById('kpiChange').innerHTML = `<span class="${chgCls}">${q.change >= 0 ? '+' : ''}${fmt(q.change)} (${fmtPct(q.change_pct)})</span> ｜ 昨收${prevTag} ${fmt(q.prev_close)}`;
 
       document.getElementById('kpiTrendLabel').textContent = is10y ? '近 10 年趨勢線 Trend' : '動態核心趨勢線 Trend';
       document.getElementById('kpiTrend').textContent = fmt(b.trend);
