@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30 08:10:52 (TST)",
+  "updated_at": "2026-12-30 08:13:08 (TST)",
   "data_date": "2026-12-28",
   "symbol": "00631L",
   "name": "元大台灣50正2",
@@ -1056,14 +1056,14 @@
     "usdtwd": {
       "symbol": "TWD=X",
       "date": "2026-12-30",
-      "close": 33.01,
+      "close": 33.016,
       "prev_close": 33.0607,
-      "change": -0.0507,
-      "change_pct": -0.15,
+      "change": -0.0447,
+      "change_pct": -0.14,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 32.75,
-      "ma60_dev_pct": 0.8,
+      "ma60_dev_pct": 0.82,
       "regime": {
         "key": "warn",
         "label": "台幣偏弱",
@@ -1133,9 +1133,9 @@
     "tsmc_adr_premium": {
       "symbol": "TSM vs 2330",
       "date": "2026-12-29",
-      "close": 5.69,
+      "close": 5.71,
       "adr_usd": 342.59,
-      "adr_twd": 2261.78,
+      "adr_twd": 2262.19,
       "tw_close": 2140.0,
       "change": -1.56,
       "change_pct": -1.56,
@@ -1411,9 +1411,9 @@
       "date": "2026-12-29",
       "close": 1.529,
       "ma60": 1.538,
-      "ma60_dev_pct": -0.57,
-      "hg_close": 5.432,
-      "gc_close": 3551.6,
+      "ma60_dev_pct": -0.58,
+      "hg_close": 5.434,
+      "gc_close": 3553.4,
       "unit": "",
       "regime": {
         "key": "normal",
@@ -1422,7 +1422,20 @@
         "hint": "較60日均 -0.6%"
       }
     },
-    "ndc_light": null,
+    "ndc_light": {
+      "id": "DGBAS:all_fld",
+      "label": "國發會景氣燈號",
+      "date": "",
+      "value": 39,
+      "unit": "分",
+      "source": "主計總處 (A120101010)",
+      "regime": {
+        "key": "danger",
+        "label": "紅燈（熱絡）",
+        "color": "#ef4444",
+        "hint": "38~45 分，居高思危"
+      }
+    },
     "us_icsa": {
       "id": "ICSA",
       "label": "首次請領失業救濟金",
@@ -1576,14 +1589,14 @@
     "wti": {
       "symbol": "CL=F",
       "date": "2026-12-29",
-      "close": 78.58,
+      "close": 78.64,
       "prev_close": 79.89,
-      "change": -1.31,
-      "change_pct": -1.64,
-      "volume": 1054,
+      "change": -1.25,
+      "change_pct": -1.56,
+      "volume": 1279,
       "vol_ratio_20d": 0.01,
       "ma60": 88.48,
-      "ma60_dev_pct": -11.19,
+      "ma60_dev_pct": -11.12,
       "regime": {
         "key": "normal",
         "label": "常態區間",
@@ -1821,10 +1834,10 @@
   },
   "bull_bear": {
     "bull_count": 12,
-    "bear_count": 8,
+    "bear_count": 9,
     "neutral_count": 8,
-    "total_count": 28,
-    "bull_pct": 60.0,
+    "total_count": 29,
+    "bull_pct": 57.1,
     "verdict": "明顯偏牛",
     "verdict_color": "#ef4444",
     "items": [
@@ -1902,6 +1915,11 @@
         "key": "copper_gold",
         "label": "銅金比",
         "bias": "neutral"
+      },
+      {
+        "key": "ndc_light",
+        "label": "景氣燈號",
+        "bias": "bear"
       },
       {
         "key": "us_icsa",
