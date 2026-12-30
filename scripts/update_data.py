@@ -1229,19 +1229,23 @@ def fetch_twse_valuation() -> dict[str, Any] | None:
 
 def fetch_ndc_business_light() -> dict[str, Any] | None:
     """從主計總處總體統計資料庫 (nstatdb.dgbas.gov.tw, funid=A120101010) 匿名 JSON API 抓取景氣對策信號分數。"""
-    diag: list[str] = []
     now_roc = datetime.now(TZ_TW).year - 1911
     ym_start = f"{now_roc - 1}01"
     ym_end = f"{now_roc}12"
-
-    def parse_dgbas_json(j: dict[str, Any], src_tag: str) -> dict[str, Any] | None:
+    url = (
+        f"https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?"
+        f"sys=220&ym={ym_start}&ymt={ym_end}&kind=21&funid=A120101010&cycle=1&outmode=8&utf=1"
+        f"&type=1&fldlst={'1' * 20}"
+    )
+    try:
+        resp = requests.get(url, headers=HTTP_HEADERS, timeout=15)
+        resp.raise_for_status()
+        j = resp.json()
         colh = (j.get("colh") or [[]])[0]
-        rowh_all = j.get("rowh") or []
-        rowh = rowh_all[0] if (rowh_all and isinstance(rowh_all[0], list)) else rowh_all
         org = j.get("orgdata") or []
         if not colh or not org:
+            print("[WARN] 主計總處 A120101010 回傳欄位為空")
             return None
-        # orgdata 可能是 [cols][rows] 或 [rows][cols]
         target_idx = None
         for idx, cname in enumerate(colh):
             cs = str(cname)
@@ -1251,32 +1255,50 @@ def fetch_ndc_business_light() -> dict[str, Any] | None:
         if target_idx is None:
             for idx, cname in enumerate(colh):
                 cs = str(cname)
-                if "綜合判斷分數" in cs or "景氣對策信號" in cs:
+                if "對策信號" in cs or "綜合判斷分數" in cs:
                     target_idx = idx
                     break
         if target_idx is None:
+            print(f"[WARN] 主計總處 A120101010 未找到對策信號欄位：{colh}")
             return None
-        # 判斷 orgdata 維度
-        series_vals = None
+
         if len(org) == len(colh) and isinstance(org[target_idx], list):
             series_vals = org[target_idx]
         elif len(org) > 0 and isinstance(org[0], list) and len(org[0]) == len(colh):
             series_vals = [r[target_idx] for r in org]
-        if not series_vals:
+        else:
+            print("[WARN] 主計總處 A120101010 orgdata 維度無法解析")
             return None
-        # 由後往前找最後一個有效數值
-        for i in range(len(series_vals) - 1, -1, -1):
-            sc = parse_number(series_vals[i])
-            if sc is not None and 9 <= sc <= 45:
-                date_str = str(rowh[i]) if i < len(rowh) else ""
-                m = re.search(r"(\d{2,4})年(\d{1,2})月", date_str)
+
+        # 取得日期序列（優先使用 row / rowhead，否則由 ymf 依月遞增推算）
+        date_labels: list[str] = []
+        raw_rows = j.get("row") or j.get("rowhead") or []
+        if isinstance(raw_rows, list) and raw_rows:
+            if isinstance(raw_rows[0], list):
+                flat = raw_rows[0]
+            else:
+                flat = raw_rows
+            for rv in flat:
+                rs = str(rv)
+                m = re.search(r"(\d{2,4})年(\d{1,2})月", rs)
                 if m:
                     yy = int(m.group(1))
                     if yy < 200:
                         yy += 1911
-                    date_str = f"{yy}-{m.group(2).zfill(2)}"
+                    date_labels.append(f"{yy}-{m.group(2).zfill(2)}")
+        ymf = str(j.get("ymf") or "")
+
+        for i in range(len(series_vals) - 1, -1, -1):
+            sc = parse_number(series_vals[i])
+            if sc is not None and 9 <= sc <= 45:
+                date_str = date_labels[i] if i < len(date_labels) else ""
+                if not date_str and len(ymf) >= 5 and ymf.isdigit():
+                    start_roc_y = int(ymf[:-2])
+                    start_m = int(ymf[-2:])
+                    total_m = (start_roc_y + 1911) * 12 + (start_m - 1) + i
+                    date_str = f"{total_m // 12}-{str(total_m % 12 + 1).zfill(2)}"
                 return {
-                    "id": f"DGBAS:{src_tag}",
+                    "id": "DGBAS:A120101010",
                     "label": "國發會景氣燈號",
                     "date": date_str,
                     "value": int(round(sc)),
@@ -1284,41 +1306,11 @@ def fetch_ndc_business_light() -> dict[str, Any] | None:
                     "source": "主計總處 (A120101010)",
                     "regime": regime_ndc_score(sc),
                 }
+        print("[WARN] 主計總處 A120101010 無有效景氣燈號分數")
         return None
-
-    # 1. 嘗試全欄位查詢 (fldlst) 與 type=1..12
-    base = f"https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sys=220&ym={ym_start}&ymt={ym_end}&kind=21&funid=A120101010&cycle=1&outmode=8&utf=1"
-    probe_urls = [
-        ("all_fld", f"{base}&type=1&fldlst={'1' * 20}"),
-        *[(f"t{i}", f"{base}&type={i}") for i in range(1, 13)],
-        *[(f"k22_t{i}", base.replace("kind=21", "kind=22") + f"&type={i}") for i in range(1, 4)],
-    ]
-    for tag, url in probe_urls:
-        try:
-            resp = requests.get(url, headers=HTTP_HEADERS, timeout=10)
-            if resp.status_code != 200 or not resp.text.strip().startswith("{"):
-                diag.append(f"{tag}:HTTP {resp.status_code}")
-                continue
-            j = resp.json()
-            colh = (j.get("colh") or [[]])[0]
-            print(f"[DIAG] {tag}: cols={colh} | keys={list(j.keys())}")
-            hit = parse_dgbas_json(j, tag)
-            if hit:
-                return hit
-        except Exception as exc:
-            diag.append(f"{tag}:{type(exc).__name__}")
-
-    # 2. 也印出 data.gov.tw dataset 6099 的官方下載連結備用
-    try:
-        r = requests.get("https://data.gov.tw/api/v2/rest/dataset/6099", headers=HTTP_HEADERS, timeout=10)
-        if r.status_code == 200:
-            res_list = ((r.json().get("result") or {}).get("distribution") or [])
-            print(f"[DIAG] gov_6099 dists={[(d.get('resourceFormat'), d.get('resourceDownloadUrl')) for d in res_list[:5]]}")
-    except Exception:
-        pass
-
-    print(f"[WARN] 景氣燈號暫未取得（{' | '.join(diag[:8])}）")
-    return None
+    except Exception as exc:
+        print(f"[WARN] 主計總處景氣燈號抓取失敗：{exc}")
+        return None
 
 
 def fetch_naaim_exposure() -> dict[str, Any] | None:
