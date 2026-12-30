@@ -478,8 +478,8 @@
     </section>
 
     <div class="section-head">
-      <h2>牛 / 熊指標總指針（已去重複）</h2>
-      <span>每個獨立維度僅投 1 票，已排除高度共線與新聞雜訊項目避免重複計票。</span>
+      <h2>多空風險總指針（已去重複）</h2>
+      <span>依「未來風險報酬」角度判讀：紅＝有利多方（低估/順風）、綠＝風險警戒（高估/過熱/逆風）；每個獨立維度僅投 1 票。</span>
     </div>
     <section class="card" id="bullBearCard" style="margin-bottom: 16px;">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
@@ -495,9 +495,9 @@
         <div id="bbBarBear" style="width:33%;background:#10b981;transition:width 0.3s;"></div>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-bottom:8px;">
-        <span id="bbLabelBull">牛（偏多/買點）：0</span>
+        <span id="bbLabelBull">有利多方（低估/順風）：0</span>
         <span id="bbLabelNeutral">中性：0</span>
-        <span id="bbLabelBear">熊（偏空/警戒）：0</span>
+        <span id="bbLabelBear">風險警戒（高估/逆風）：0</span>
       </div>
       <div class="subscore-grid">
         <div class="subscore-box">
@@ -757,7 +757,7 @@
     }
 
     function renderGroupBiasTag(bull, bear) {
-      return `<span style="font-size:0.72rem;font-weight:600;margin-left:6px;"><span style="color:#fca5a5;">牛${bull}</span> / <span style="color:#6ee7b7;">熊${bear}</span></span>`;
+      return `<span style="font-size:0.72rem;font-weight:600;margin-left:6px;"><span style="color:#fca5a5;">多${bull}</span> / <span style="color:#6ee7b7;">警${bear}</span></span>`;
     }
 
     function renderIntegratedIndicators(indicators, macro) {
@@ -1025,7 +1025,7 @@
         `<button class="tab-btn ${currentTab === 'all' ? 'active' : ''}" data-tab="all" type="button">全部 (${totalCount})</button>`,
         ...groups.map(g => {
           const c = g.count || g.items.length;
-          return `<button class="tab-btn ${currentTab === g.id ? 'active' : ''}" data-tab="${g.id}" type="button">${g.tabLabel} (${c}) · 牛${g.stats.bull}/熊${g.stats.bear}</button>`;
+          return `<button class="tab-btn ${currentTab === g.id ? 'active' : ''}" data-tab="${g.id}" type="button">${g.tabLabel} (${c}) · 多${g.stats.bull}/警${g.stats.bear}</button>`;
         }),
       ];
       document.getElementById('unifiedTabs').innerHTML = tabBtns.join('');
@@ -1058,26 +1058,34 @@
     function renderBullBear(bb) {
       if (!bb || !bb.total_count) {
         document.getElementById('bbVerdictBadge').textContent = '待更新';
-        document.getElementById('bbScoreText').textContent = '等待下次自動更新產生牛/熊統計';
+        document.getElementById('bbScoreText').textContent = '等待下次自動更新產生多空風險統計';
         return;
       }
-      const badge = document.getElementById('bbVerdictBadge');
-      badge.textContent = bb.verdict;
-      badge.style.background = bb.verdict_color || '#60a5fa';
-      badge.style.color = '#ffffff';
       const decided = bb.bull_count + bb.bear_count;
+      let vLabel = '中性觀望', vColor = '#60a5fa';
+      if (bb.bull_count > bb.bear_count) {
+        vLabel = (bb.bull_count - bb.bear_count) <= 2 ? '有利多方' : '明顯有利多方';
+        vColor = '#ef4444';
+      } else if (bb.bear_count > bb.bull_count) {
+        vLabel = (bb.bear_count - bb.bull_count) <= 2 ? '風險偏高（警戒）' : '高度警戒';
+        vColor = '#10b981';
+      }
+      const badge = document.getElementById('bbVerdictBadge');
+      badge.textContent = vLabel;
+      badge.style.background = vColor;
+      badge.style.color = '#ffffff';
       document.getElementById('bbScoreText').textContent =
-        `牛 ${bb.bull_count} 項 vs 熊 ${bb.bear_count} 項（有效多空 ${decided} 項，偏牛比例 ${fmt(bb.bull_pct, 1)}%）`;
+        `有利多方 ${bb.bull_count} 項 vs 風險警戒 ${bb.bear_count} 項（有效 ${decided} 項，順風比例 ${fmt(bb.bull_pct, 1)}%）`;
       document.getElementById('bbSubText').textContent =
-        `共彙整 ${bb.total_count} 張已取得數據之獨立維度（中性觀望 ${bb.neutral_count} 項）`;
+        `共彙整 ${bb.total_count} 個獨立維度（中性觀望 ${bb.neutral_count} 項）`;
 
       const total = Math.max(1, bb.total_count);
       document.getElementById('bbBarBull').style.width = `${(bb.bull_count / total) * 100}%`;
       document.getElementById('bbBarNeutral').style.width = `${(bb.neutral_count / total) * 100}%`;
       document.getElementById('bbBarBear').style.width = `${(bb.bear_count / total) * 100}%`;
-      document.getElementById('bbLabelBull').textContent = `牛（偏多/買點）：${bb.bull_count} 項`;
+      document.getElementById('bbLabelBull').textContent = `有利多方（低估/順風）：${bb.bull_count} 項`;
       document.getElementById('bbLabelNeutral').textContent = `中性：${bb.neutral_count} 項`;
-      document.getElementById('bbLabelBear').textContent = `熊（偏空/警戒）：${bb.bear_count} 項`;
+      document.getElementById('bbLabelBear').textContent = `風險警戒（高估/逆風）：${bb.bear_count} 項`;
 
       const SHORT_VOTE_KEYS = new Set([
         'taiex', 'usdtwd', 'dxy', 'cnn_fg', 'tw_futures_oi', 'tw_inst_spot', 'margin', 'etf_ma60_dev', 'ma200_dev', 'etf_vol_ratio',
@@ -1088,9 +1096,9 @@
         const neu = arr.filter(x => x.bias === 'neutral').length;
         const dec = bull + bear;
         const pct = dec > 0 ? (bull / dec * 100) : 50;
-        let label = '多空拉鋸', color = '#60a5fa';
-        if (bull > bear) { label = (bull - bear) >= 3 ? '明顯偏牛' : '偏牛'; color = '#ef4444'; }
-        else if (bear > bull) { label = (bear - bull) >= 3 ? '明顯偏熊' : '偏熊'; color = '#10b981'; }
+        let label = '中性觀望', color = '#60a5fa';
+        if (bull > bear) { label = (bull - bear) >= 3 ? '明顯有利多方' : '有利多方'; color = '#ef4444'; }
+        else if (bear > bull) { label = (bear - bull) >= 3 ? '高度警戒' : '風險偏高'; color = '#10b981'; }
         return { bull, bear, neu, total: arr.length, pct, label, color };
       };
       const items = bb.items || [];
@@ -1102,7 +1110,7 @@
         b.textContent = res.label;
         b.style.background = res.color;
         document.getElementById(`${prefix}Text`).textContent =
-          `牛 ${res.bull} vs 熊 ${res.bear}（中性 ${res.neu}，偏牛 ${fmt(res.pct, 0)}%）`;
+          `多方 ${res.bull} vs 警戒 ${res.bear}（中性 ${res.neu}，順風 ${fmt(res.pct, 0)}%）`;
         const t = Math.max(1, res.total);
         document.getElementById(`${prefix}Bull`).style.width = `${(res.bull / t) * 100}%`;
         document.getElementById(`${prefix}Neutral`).style.width = `${(res.neu / t) * 100}%`;
@@ -1114,22 +1122,22 @@
       const divEl = document.getElementById('bbDivergence');
       if (shortRes.bear > shortRes.bull && macroRes.bull > macroRes.bear) {
         divEl.style.display = 'block';
-        divEl.textContent = '💡 訊號背離：短線盤面偏熊、但中長線總經仍偏牛，常見於牛市修正回檔，可留意分批承接節奏。';
+        divEl.textContent = '💡 訊號背離：短線風險警戒較多、但中長線總經仍有利多方，常見於多頭修正回檔，可留意分批承接節奏。';
       } else if (shortRes.bull > shortRes.bear && macroRes.bear > macroRes.bull) {
         divEl.style.display = 'block';
-        divEl.textContent = '⚠️ 訊號背離：短線盤面偏牛、但中長線總經偏熊，反彈宜控管槓桿、避免過度追價。';
+        divEl.textContent = '⚠️ 訊號背離：短線有利多方、但中長線總經風險偏高，反彈宜控管槓桿、避免過度追價。';
       } else {
         divEl.style.display = 'none';
       }
 
-      // Chips 也統一由左至右：牛 → 中 → 熊
+      // Chips 統一由左至右：多 → 中 → 警
       const orderMap = { bull: 0, neutral: 1, bear: 2 };
       const sortedItems = [...items].sort((a, b) => (orderMap[a.bias] ?? 1) - (orderMap[b.bias] ?? 1));
       const chipsEl = document.getElementById('bbChips');
       chipsEl.innerHTML = sortedItems.map(it => {
         const bg = it.bias === 'bull' ? 'rgba(239,68,68,0.18)' : (it.bias === 'bear' ? 'rgba(16,185,129,0.18)' : 'rgba(100,116,139,0.2)');
         const fg = it.bias === 'bull' ? '#fca5a5' : (it.bias === 'bear' ? '#6ee7b7' : '#cbd5e1');
-        const tag = it.bias === 'bull' ? '牛' : (it.bias === 'bear' ? '熊' : '中');
+        const tag = it.bias === 'bull' ? '多' : (it.bias === 'bear' ? '警' : '中');
         return `<span style="font-size:0.72rem;padding:2px 8px;border-radius:999px;background:${bg};color:${fg};border:1px solid rgba(255,255,255,0.08);">${tag}｜${it.label}</span>`;
       }).join('');
       const exEl = document.getElementById('bbExcluded');
