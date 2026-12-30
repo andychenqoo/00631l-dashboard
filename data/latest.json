@@ -1,22 +1,22 @@
 {
-  "updated_at": "2026-12-30 13:42:16 (TST)",
+  "updated_at": "2026-12-30 14:40:04 (TST)",
   "data_date": "2026-12-30",
   "symbol": "00631L",
   "name": "元大台灣50正2",
   "is_seeded_sample": false,
   "quote": {
-    "close": 24.53,
+    "close": 24.69,
     "prev_close": 23.16,
-    "change": 1.37,
-    "change_pct": 5.92,
+    "change": 1.53,
+    "change_pct": 6.61,
     "open": 23.99,
     "high": 24.75,
     "low": 23.82,
-    "volume_lots": 214357,
-    "ma20": 24.42,
-    "ma20_dev_pct": 0.45,
-    "ma60": 29.94,
-    "ma60_dev_pct": -18.08
+    "volume_lots": 228880,
+    "ma20": 24.43,
+    "ma20_dev_pct": 1.07,
+    "ma60": 29.95,
+    "ma60_dev_pct": -17.56
   },
   "regression": {
     "mode": "ai_era",
@@ -26,24 +26,24 @@
     "actual_start_date": "2022-11-30",
     "x_current": 1491,
     "sample_count": 987,
-    "intercept": 1.40742343,
-    "slope": 0.00135734,
+    "intercept": 1.40741018,
+    "slope": 0.00135737,
     "daily_growth_factor": 1.001358,
     "annualized_growth_pct": 64.18,
     "r_squared": 0.8722,
     "bands": {
       "upper2": 43.28,
       "upper1": 36.58,
-      "trend": 30.91,
+      "trend": 30.92,
       "lower1": 26.13,
       "lower2": 22.08
     },
     "distances_pct": {
-      "upper2": -43.32,
-      "upper1": -32.94,
-      "trend": -20.64,
-      "lower1": -6.12,
-      "lower2": 11.1
+      "upper2": -42.95,
+      "upper1": -32.5,
+      "trend": -20.15,
+      "lower1": -5.51,
+      "lower2": 11.82
     },
     "zone": {
       "key": "low",
@@ -55,14 +55,14 @@
     "recent_days": [
       {
         "date": "2026-12-30",
-        "close": 24.53,
-        "trend": 30.91,
+        "close": 24.69,
+        "trend": 30.92,
         "upper1": 36.58,
         "upper2": 43.28,
         "lower1": 26.13,
         "lower2": 22.08,
-        "ma60": 29.94,
-        "volume_lots": 214357
+        "ma60": 29.95,
+        "volume_lots": 228880
       },
       {
         "date": "2026-12-28",
@@ -112,8 +112,8 @@
         "date": "2026-12-21",
         "close": 25.51,
         "trend": 30.54,
-        "upper1": 36.13,
-        "upper2": 42.75,
+        "upper1": 36.14,
+        "upper2": 42.76,
         "lower1": 25.81,
         "lower2": 21.81,
         "ma60": 31.23,
@@ -122,11 +122,11 @@
       {
         "date": "2026-12-18",
         "close": 23.79,
-        "trend": 30.41,
+        "trend": 30.42,
         "upper1": 35.99,
         "upper2": 42.58,
         "lower1": 25.71,
-        "lower2": 21.72,
+        "lower2": 21.73,
         "ma60": 31.45,
         "volume_lots": 626877
       },
@@ -210,7 +210,7 @@
       {
         "date": "2026-12-08",
         "close": 24.68,
-        "trend": 30.0,
+        "trend": 30.01,
         "upper1": 35.5,
         "upper2": 42.01,
         "lower1": 25.36,
@@ -255,7 +255,7 @@
         "date": "2026-12-02",
         "close": 27.94,
         "trend": 29.76,
-        "upper1": 35.21,
+        "upper1": 35.22,
         "upper2": 41.67,
         "lower1": 25.15,
         "lower2": 21.26,
@@ -278,14 +278,14 @@
   "recent_days": [
     {
       "date": "2026-12-30",
-      "close": 24.53,
-      "trend": 30.91,
+      "close": 24.69,
+      "trend": 30.92,
       "upper1": 36.58,
       "upper2": 43.28,
       "lower1": 26.13,
       "lower2": 22.08,
-      "ma60": 29.94,
-      "volume_lots": 214357
+      "ma60": 29.95,
+      "volume_lots": 228880
     },
     {
       "date": "2026-12-28",
@@ -335,8 +335,8 @@
       "date": "2026-12-21",
       "close": 25.51,
       "trend": 30.54,
-      "upper1": 36.13,
-      "upper2": 42.75,
+      "upper1": 36.14,
+      "upper2": 42.76,
       "lower1": 25.81,
       "lower2": 21.81,
       "ma60": 31.23,
@@ -345,11 +345,11 @@
     {
       "date": "2026-12-18",
       "close": 23.79,
-      "trend": 30.41,
+      "trend": 30.42,
       "upper1": 35.99,
       "upper2": 42.58,
       "lower1": 25.71,
-      "lower2": 21.72,
+      "lower2": 21.73,
       "ma60": 31.45,
       "volume_lots": 626877
     },
@@ -433,7 +433,7 @@
     {
       "date": "2026-12-08",
       "close": 24.68,
-      "trend": 30.0,
+      "trend": 30.01,
       "upper1": 35.5,
       "upper2": 42.01,
       "lower1": 25.36,
@@ -478,7 +478,7 @@
       "date": "2026-12-02",
       "close": 27.94,
       "trend": 29.76,
-      "upper1": 35.21,
+      "upper1": 35.22,
       "upper2": 41.67,
       "lower1": 25.15,
       "lower2": 21.26,
@@ -506,24 +506,24 @@
       "actual_start_date": "2022-11-30",
       "x_current": 1491,
       "sample_count": 987,
-      "intercept": 1.40742343,
-      "slope": 0.00135734,
+      "intercept": 1.40741018,
+      "slope": 0.00135737,
       "daily_growth_factor": 1.001358,
       "annualized_growth_pct": 64.18,
       "r_squared": 0.8722,
       "bands": {
         "upper2": 43.28,
         "upper1": 36.58,
-        "trend": 30.91,
+        "trend": 30.92,
         "lower1": 26.13,
         "lower2": 22.08
       },
       "distances_pct": {
-        "upper2": -43.32,
-        "upper1": -32.94,
-        "trend": -20.64,
-        "lower1": -6.12,
-        "lower2": 11.1
+        "upper2": -42.95,
+        "upper1": -32.5,
+        "trend": -20.15,
+        "lower1": -5.51,
+        "lower2": 11.82
       },
       "zone": {
         "key": "low",
@@ -535,14 +535,14 @@
       "recent_days": [
         {
           "date": "2026-12-30",
-          "close": 24.53,
-          "trend": 30.91,
+          "close": 24.69,
+          "trend": 30.92,
           "upper1": 36.58,
           "upper2": 43.28,
           "lower1": 26.13,
           "lower2": 22.08,
-          "ma60": 29.94,
-          "volume_lots": 214357
+          "ma60": 29.95,
+          "volume_lots": 228880
         },
         {
           "date": "2026-12-28",
@@ -592,8 +592,8 @@
           "date": "2026-12-21",
           "close": 25.51,
           "trend": 30.54,
-          "upper1": 36.13,
-          "upper2": 42.75,
+          "upper1": 36.14,
+          "upper2": 42.76,
           "lower1": 25.81,
           "lower2": 21.81,
           "ma60": 31.23,
@@ -602,11 +602,11 @@
         {
           "date": "2026-12-18",
           "close": 23.79,
-          "trend": 30.41,
+          "trend": 30.42,
           "upper1": 35.99,
           "upper2": 42.58,
           "lower1": 25.71,
-          "lower2": 21.72,
+          "lower2": 21.73,
           "ma60": 31.45,
           "volume_lots": 626877
         },
@@ -690,7 +690,7 @@
         {
           "date": "2026-12-08",
           "close": 24.68,
-          "trend": 30.0,
+          "trend": 30.01,
           "upper1": 35.5,
           "upper2": 42.01,
           "lower1": 25.36,
@@ -735,7 +735,7 @@
           "date": "2026-12-02",
           "close": 27.94,
           "trend": 29.76,
-          "upper1": 35.21,
+          "upper1": 35.22,
           "upper2": 41.67,
           "lower1": 25.15,
           "lower2": 21.26,
@@ -763,10 +763,10 @@
       "actual_start_date": "2016-12-30",
       "x_current": 3652,
       "sample_count": 2430,
-      "intercept": -0.00087037,
-      "slope": 0.00084637,
+      "intercept": -0.00087572,
+      "slope": 0.00084638,
       "daily_growth_factor": 1.000847,
-      "annualized_growth_pct": 36.22,
+      "annualized_growth_pct": 36.23,
       "r_squared": 0.9147,
       "bands": {
         "upper2": 30.77,
@@ -776,11 +776,11 @@
         "lower2": 15.7
       },
       "distances_pct": {
-        "upper2": -20.28,
-        "upper1": -5.69,
-        "trend": 11.6,
-        "lower1": 32.02,
-        "lower2": 56.24
+        "upper2": -19.76,
+        "upper1": -5.07,
+        "trend": 12.33,
+        "lower1": 32.88,
+        "lower2": 57.26
       },
       "zone": {
         "key": "fair",
@@ -792,14 +792,14 @@
       "recent_days": [
         {
           "date": "2026-12-30",
-          "close": 24.53,
+          "close": 24.69,
           "trend": 21.98,
           "upper1": 26.01,
           "upper2": 30.77,
           "lower1": 18.58,
           "lower2": 15.7,
-          "ma60": 29.94,
-          "volume_lots": 214357
+          "ma60": 29.95,
+          "volume_lots": 228880
         },
         {
           "date": "2026-12-28",
@@ -1017,14 +1017,14 @@
     "taiex": {
       "symbol": "^TWII",
       "date": "2026-12-30",
-      "close": 39062.71,
+      "close": 39075.91,
       "prev_close": 38774.44,
-      "change": 288.27,
-      "change_pct": 0.74,
+      "change": 301.47,
+      "change_pct": 0.78,
       "volume": 0,
       "vol_ratio_20d": 0.72,
-      "ma60": 42174.69,
-      "ma60_dev_pct": -7.38,
+      "ma60": 42174.91,
+      "ma60_dev_pct": -7.35,
       "turnover_yi": 5451.98,
       "turnover_date": "2026-12-29",
       "shrink_drop": false,
@@ -1042,8 +1042,8 @@
       "prev_close": 2140.0,
       "change": 35.0,
       "change_pct": 1.64,
-      "volume": 12003104,
-      "vol_ratio_20d": 0.43,
+      "volume": 15618044,
+      "vol_ratio_20d": 0.56,
       "ma60": 2256.81,
       "ma60_dev_pct": -3.63,
       "regime": {
@@ -1056,14 +1056,14 @@
     "usdtwd": {
       "symbol": "TWD=X",
       "date": "2026-12-30",
-      "close": 33.046,
+      "close": 33.041,
       "prev_close": 33.0607,
-      "change": -0.0147,
-      "change_pct": -0.04,
+      "change": -0.0197,
+      "change_pct": -0.06,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 32.75,
-      "ma60_dev_pct": 0.91,
+      "ma60_dev_pct": 0.89,
       "regime": {
         "key": "warn",
         "label": "台幣偏弱",
@@ -1092,8 +1092,8 @@
     "etf_ma60_dev": {
       "symbol": "00631L 60MA",
       "date": "2026-12-30",
-      "close": -18.08,
-      "ma60": 29.94,
+      "close": -17.56,
+      "ma60": 29.95,
       "unit": "%",
       "regime": {
         "key": "low",
@@ -1105,10 +1105,10 @@
     "ma200_dev": {
       "symbol": "200MA",
       "date": "2026-12-30",
-      "close": -22.49,
+      "close": -21.99,
       "etf_ma200": 31.65,
       "taiex_ma200": 42324.0,
-      "taiex_ma200_dev_pct": -7.71,
+      "taiex_ma200_dev_pct": -7.68,
       "unit": "%",
       "regime": {
         "key": "extreme_low",
@@ -1120,8 +1120,8 @@
     "etf_vol_ratio": {
       "symbol": "00631L Vol/MA20",
       "date": "2026-12-30",
-      "close": 0.43,
-      "volume_lots": 214357,
+      "close": 0.46,
+      "volume_lots": 228880,
       "unit": "x",
       "regime": {
         "key": "low",
@@ -1133,9 +1133,9 @@
     "tsmc_adr_premium": {
       "symbol": "TSM vs 2330",
       "date": "2026-12-29",
-      "close": 4.1,
+      "close": 4.09,
       "adr_usd": 342.59,
-      "adr_twd": 2264.25,
+      "adr_twd": 2263.9,
       "tw_close": 2175.0,
       "change": -1.56,
       "change_pct": -1.56,
@@ -1204,14 +1204,14 @@
     "dxy": {
       "symbol": "DX-Y.NYB",
       "date": "2026-12-30",
-      "close": 106.78,
+      "close": 106.77,
       "prev_close": 106.81,
-      "change": -0.03,
-      "change_pct": -0.03,
+      "change": -0.04,
+      "change_pct": -0.04,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 103.67,
-      "ma60_dev_pct": 3.0,
+      "ma60_dev_pct": 2.99,
       "regime": {
         "key": "warn",
         "label": "美元偏強",
@@ -1240,11 +1240,11 @@
     "taiex_kd": {
       "symbol": "^TWII KD(9,3,3)",
       "date": "2026-12-30",
-      "close": 72.28,
-      "daily_k": 72.28,
-      "daily_d": 66.25,
-      "monthly_k": 62.73,
-      "monthly_d": 76.57,
+      "close": 72.46,
+      "daily_k": 72.46,
+      "daily_d": 66.31,
+      "monthly_k": 62.75,
+      "monthly_d": 76.58,
       "regime": {
         "key": "normal",
         "label": "中性區間",
@@ -1255,24 +1255,24 @@
     "taiex_ma5y_10y": {
       "symbol": "^TWII 5Y/10Y",
       "date": "2026-12-30",
-      "close": 65.54,
+      "close": 65.6,
       "ma5y": 23597.0,
       "ma10y": 17918.0,
-      "dist_5y_pct": 65.54,
-      "dist_10y_pct": 118.01,
+      "dist_5y_pct": 65.6,
+      "dist_10y_pct": 118.08,
       "unit": "%",
       "regime": {
         "key": "high",
         "label": "大幅高於五年線",
         "color": "#f59e0b",
-        "hint": "距五年線 +65.5%"
+        "hint": "距五年線 +65.6%"
       }
     },
     "taiex_shrink_drop": {
       "symbol": "TWII ShrinkDrop",
       "date": "2026-12-30",
       "close": 0.72,
-      "change_pct": 0.74,
+      "change_pct": 0.78,
       "triggered": false,
       "unit": "x",
       "regime": {
@@ -1409,17 +1409,17 @@
     "copper_gold": {
       "symbol": "HG/GC*1000",
       "date": "2026-12-30",
-      "close": 1.531,
+      "close": 1.534,
       "ma60": 1.537,
-      "ma60_dev_pct": -0.37,
-      "hg_close": 5.473,
-      "gc_close": 3574.5,
+      "ma60_dev_pct": -0.2,
+      "hg_close": 5.494,
+      "gc_close": 3581.8,
       "unit": "",
       "regime": {
         "key": "normal",
         "label": "中性平衡",
         "color": "#60a5fa",
-        "hint": "較60日均 -0.4%"
+        "hint": "較60日均 -0.2%"
       }
     },
     "ndc_light": {
@@ -1589,14 +1589,14 @@
     "wti": {
       "symbol": "CL=F",
       "date": "2026-12-30",
-      "close": 78.21,
+      "close": 78.04,
       "prev_close": 78.93,
-      "change": -0.72,
-      "change_pct": -0.91,
-      "volume": 13221,
-      "vol_ratio_20d": 0.07,
-      "ma60": 88.3,
-      "ma60_dev_pct": -11.42,
+      "change": -0.89,
+      "change_pct": -1.13,
+      "volume": 14890,
+      "vol_ratio_20d": 0.08,
+      "ma60": 88.29,
+      "ma60_dev_pct": -11.61,
       "regime": {
         "key": "normal",
         "label": "常態區間",
