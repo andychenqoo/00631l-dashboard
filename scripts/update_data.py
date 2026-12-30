@@ -1978,13 +1978,13 @@ def main() -> None:
     total_valid = decided + neutral_cnt
     bull_pct = round(bull_cnt / decided * 100.0, 1) if decided > 0 else 50.0
     if bull_cnt > bear_cnt:
-        verdict = "整體偏牛" if (bull_cnt - bear_cnt) <= 2 else "明顯偏牛"
-        verdict_color = "#ef4444"  # 台股慣例：紅=多/牛
+        verdict = "有利多方" if (bull_cnt - bear_cnt) <= 2 else "明顯有利多方"
+        verdict_color = "#ef4444"  # 台股慣例：紅=有利多方
     elif bear_cnt > bull_cnt:
-        verdict = "整體偏熊" if (bear_cnt - bull_cnt) <= 2 else "明顯偏熊"
-        verdict_color = "#10b981"  # 台股慣例：綠=空/熊
+        verdict = "風險偏高（警戒）" if (bear_cnt - bull_cnt) <= 2 else "高度警戒"
+        verdict_color = "#10b981"  # 台股慣例：綠=風險警戒
     else:
-        verdict = "多空拉鋸（中性）"
+        verdict = "中性觀望"
         verdict_color = "#60a5fa"
 
     bull_bear_summary = {
