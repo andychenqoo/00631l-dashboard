@@ -1228,168 +1228,96 @@ def fetch_twse_valuation() -> dict[str, Any] | None:
 
 
 def fetch_ndc_business_light() -> dict[str, Any] | None:
-    """彈性嘗試多種官方管道取得國發會景氣對策信號分數（含 POST lightscore 與主計總處 API）。"""
+    """從主計總處總體統計資料庫 (nstatdb.dgbas.gov.tw, funid=A120101010) 匿名 JSON API 抓取景氣對策信號分數。"""
     diag: list[str] = []
-    # 1. 國發會隱藏 POST JSON API: /n/json/lightscore
-    try:
-        resp = requests.post(
-            "https://index.ndc.gov.tw/n/json/lightscore",
-            headers={**HTTP_HEADERS, "Referer": "https://index.ndc.gov.tw/n/zh_tw"},
-            timeout=12,
-        )
-        if resp.status_code == 200 and len(resp.text) > 20:
-            data = resp.json()
-            text_blob = json.dumps(data, ensure_ascii=False)
-            m = re.findall(r"(\d{4})[-/]?(\d{2})[^0-9]{0,25}(\d{1,2})", text_blob)
-            if isinstance(data, list) and data:
-                last = data[-1]
-                sc = parse_number(last.get("score") or last.get("y") or last.get("value"))
-                ds = str(last.get("date") or last.get("x") or "")
-                if sc is not None and 9 <= sc <= 45:
-                    return {
-                        "id": "NDC:POST",
-                        "label": "國發會景氣燈號",
-                        "date": ds,
-                        "value": int(round(sc)),
-                        "unit": "分",
-                        "source": "國發會 JSON",
-                        "regime": regime_ndc_score(sc),
-                    }
-            if m:
-                yyyy, mm, sc_s = m[-1]
-                sc = float(sc_s)
-                if 9 <= sc <= 45 and 2020 <= int(yyyy) <= 2030:
-                    return {
-                        "id": "NDC:POST",
-                        "label": "國發會景氣燈號",
-                        "date": f"{yyyy}-{mm}",
-                        "value": int(round(sc)),
-                        "unit": "分",
-                        "source": "國發會 JSON",
-                        "regime": regime_ndc_score(sc),
-                    }
-            diag.append(f"post_ls:未匹配(len={len(resp.text)})")
-        else:
-            diag.append(f"post_ls:HTTP {resp.status_code}")
-    except Exception as exc:
-        diag.append(f"post_ls:{type(exc).__name__}")
-
-    # 2. 主計總處總體統計資料庫 (nstatdb.dgbas.gov.tw, funid=A120101010) — 測試 outmode=12 (JSON) / 8 (CSV) / 1 (HTML)
     now_roc = datetime.now(TZ_TW).year - 1911
     ym_start = f"{now_roc - 1}01"
     ym_end = f"{now_roc}12"
-    for label, dgbas_url in [
-        (
-            "dgbas_m12",
-            f"https://nstatdb.dgbas.gov.tw/dgbasall/webMain.aspx?sys=220&ym={ym_start}&ymt={ym_end}&kind=21&type=1&funid=A120101010&cycle=1&outmode=12&utf=1",
-        ),
-        (
-            "dgbas_m8",
-            f"https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sys=220&ym={ym_start}&ymt={ym_end}&kind=21&type=1&funid=A120101010&cycle=1&outmode=8&utf=1",
-        ),
-        (
-            "dgbas_m1",
-            f"https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sys=220&funid=A120101010&outmode=1",
-        ),
-        (
-            "gov_6099",
-            "https://data.gov.tw/api/v2/rest/dataset/6099",
-        ),
-        (
-            "opendata_vip",
-            "https://opendata.vip/data/business_indicators",
-        ),
-    ]:
+
+    def parse_dgbas_json(j: dict[str, Any], src_tag: str) -> dict[str, Any] | None:
+        colh = (j.get("colh") or [[]])[0]
+        rowh_all = j.get("rowh") or []
+        rowh = rowh_all[0] if (rowh_all and isinstance(rowh_all[0], list)) else rowh_all
+        org = j.get("orgdata") or []
+        if not colh or not org:
+            return None
+        # orgdata 可能是 [cols][rows] 或 [rows][cols]
+        target_idx = None
+        for idx, cname in enumerate(colh):
+            cs = str(cname)
+            if "對策信號" in cs and "分數" in cs:
+                target_idx = idx
+                break
+        if target_idx is None:
+            for idx, cname in enumerate(colh):
+                cs = str(cname)
+                if "綜合判斷分數" in cs or "景氣對策信號" in cs:
+                    target_idx = idx
+                    break
+        if target_idx is None:
+            return None
+        # 判斷 orgdata 維度
+        series_vals = None
+        if len(org) == len(colh) and isinstance(org[target_idx], list):
+            series_vals = org[target_idx]
+        elif len(org) > 0 and isinstance(org[0], list) and len(org[0]) == len(colh):
+            series_vals = [r[target_idx] for r in org]
+        if not series_vals:
+            return None
+        # 由後往前找最後一個有效數值
+        for i in range(len(series_vals) - 1, -1, -1):
+            sc = parse_number(series_vals[i])
+            if sc is not None and 9 <= sc <= 45:
+                date_str = str(rowh[i]) if i < len(rowh) else ""
+                m = re.search(r"(\d{2,4})年(\d{1,2})月", date_str)
+                if m:
+                    yy = int(m.group(1))
+                    if yy < 200:
+                        yy += 1911
+                    date_str = f"{yy}-{m.group(2).zfill(2)}"
+                return {
+                    "id": f"DGBAS:{src_tag}",
+                    "label": "國發會景氣燈號",
+                    "date": date_str,
+                    "value": int(round(sc)),
+                    "unit": "分",
+                    "source": "主計總處 (A120101010)",
+                    "regime": regime_ndc_score(sc),
+                }
+        return None
+
+    # 1. 嘗試全欄位查詢 (fldlst) 與 type=1..12
+    base = f"https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sys=220&ym={ym_start}&ymt={ym_end}&kind=21&funid=A120101010&cycle=1&outmode=8&utf=1"
+    probe_urls = [
+        ("all_fld", f"{base}&type=1&fldlst={'1' * 20}"),
+        *[(f"t{i}", f"{base}&type={i}") for i in range(1, 13)],
+        *[(f"k22_t{i}", base.replace("kind=21", "kind=22") + f"&type={i}") for i in range(1, 4)],
+    ]
+    for tag, url in probe_urls:
         try:
-            resp = requests.get(dgbas_url, headers=HTTP_HEADERS, timeout=15)
-            ct = resp.headers.get("Content-Type", "")
-            body_preview = resp.text[:400].replace("\n", " ").replace("\r", " ")
-            print(f"[DIAG] {label}: HTTP {resp.status_code} | len={len(resp.text)} | ct={ct} | sample={body_preview}")
-            if resp.status_code == 200 and len(resp.text) > 50:
-                txt = resp.text
-                if "對策信號" in txt or "綜合判斷分數" in txt:
-                    m = re.findall(r"(\d{3,4})[年/\-](\d{1,2})[^0-9]{0,40}(\d{2})", txt)
-                    if m:
-                        yy_s, mm, sc_s = m[-1]
-                        yy = int(yy_s)
-                        if yy < 200:
-                            yy += 1911
-                        sc = float(sc_s)
-                        if 9 <= sc <= 45 and 2020 <= yy <= 2030:
-                            return {
-                                "id": f"DGBAS:{label}",
-                                "label": "國發會景氣燈號",
-                                "date": f"{yy}-{mm.zfill(2)}",
-                                "value": int(round(sc)),
-                                "unit": "分",
-                                "source": "主計總處",
-                                "regime": regime_ndc_score(sc),
-                            }
-            diag.append(f"{label}:HTTP {resp.status_code}/len={len(resp.text)}")
+            resp = requests.get(url, headers=HTTP_HEADERS, timeout=10)
+            if resp.status_code != 200 or not resp.text.strip().startswith("{"):
+                diag.append(f"{tag}:HTTP {resp.status_code}")
+                continue
+            j = resp.json()
+            colh = (j.get("colh") or [[]])[0]
+            print(f"[DIAG] {tag}: cols={colh} | keys={list(j.keys())}")
+            hit = parse_dgbas_json(j, tag)
+            if hit:
+                return hit
         except Exception as exc:
-            diag.append(f"{label}:{type(exc).__name__}")
+            diag.append(f"{tag}:{type(exc).__name__}")
 
-    # 3. data.gov.tw 資料集 6099 官方 XML
-    xml_url = "https://www.ndc.gov.tw/LatestFile.aspx?n=9D32B61B1E56E558&sms=9D3CAFD318C60877&s=C367F13BF38C5711&type=xml"
+    # 2. 也印出 data.gov.tw dataset 6099 的官方下載連結備用
     try:
-        resp = requests.get(xml_url, headers=HTTP_HEADERS, timeout=10)
-        if resp.status_code == 200 and len(resp.content) > 100:
-            text = resp.content.decode("utf-8-sig", errors="ignore")
-            matches = re.findall(
-                r"<[^>]*日期[^>]*>\s*([^<]+?)\s*</[^>]*>.*?<[^>]*綜合判斷分數[^>]*>\s*(\d{1,2})\s*</[^>]*>",
-                text,
-                re.S,
-            )
-            if matches:
-                dt_str, sc_str = matches[-1]
-                score = float(sc_str)
-                if 9 <= score <= 45:
-                    return {
-                        "id": "NDC:XML6099",
-                        "label": "國發會景氣燈號",
-                        "date": dt_str.strip(),
-                        "value": int(round(score)),
-                        "unit": "分",
-                        "source": "data.gov.tw (6099)",
-                        "regime": regime_ndc_score(score),
-                    }
-            diag.append(f"xml6099:未匹配(len={len(text)})")
-        else:
-            diag.append(f"xml6099:HTTP {resp.status_code}")
-    except Exception as exc:
-        diag.append(f"xml6099:{type(exc).__name__}")
+        r = requests.get("https://data.gov.tw/api/v2/rest/dataset/6099", headers=HTTP_HEADERS, timeout=10)
+        if r.status_code == 200:
+            res_list = ((r.json().get("result") or {}).get("distribution") or [])
+            print(f"[DIAG] gov_6099 dists={[(d.get('resourceFormat'), d.get('resourceDownloadUrl')) for d in res_list[:5]]}")
+    except Exception:
+        pass
 
-    # 4. 國發會景氣指標查詢系統 GET JSON
-    try:
-        resp = requests.get(
-            "https://index.ndc.gov.tw/n/json/data/eco/indicators",
-            headers={**HTTP_HEADERS, "Referer": "https://index.ndc.gov.tw/n/zh_tw/data/eco/indicators"},
-            timeout=10,
-        )
-        if resp.status_code == 200:
-            data = resp.json()
-            line_map = data.get("line") or {}
-            line_data = (line_map.get("12") or {}).get("data") or []
-            if line_data:
-                last = line_data[-1]
-                score = parse_number(last.get("y"))
-                if score is not None:
-                    return {
-                        "id": "NDC:LIGHT",
-                        "label": "國發會景氣燈號",
-                        "date": str(last.get("x", "")),
-                        "value": int(round(score)),
-                        "unit": "分",
-                        "source": "國發會",
-                        "regime": regime_ndc_score(score),
-                    }
-            diag.append("index_json:未匹配")
-        else:
-            diag.append(f"index_json:HTTP {resp.status_code}")
-    except Exception as exc:
-        diag.append(f"index_json:{type(exc).__name__}")
-
-    print(f"[WARN] 國發會景氣燈號皆未取得（{' | '.join(diag)}）")
+    print(f"[WARN] 景氣燈號暫未取得（{' | '.join(diag[:8])}）")
     return None
 
 
