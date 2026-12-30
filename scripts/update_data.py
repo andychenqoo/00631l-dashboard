@@ -1499,21 +1499,138 @@ def fetch_aaii_sentiment() -> dict[str, Any] | None:
     return None
 
 
+def patch_etf_recent_bars_from_twse(df: pd.DataFrame, stock_no: str = "00631L") -> pd.DataFrame:
+    """
+    補齊 Yahoo Finance 偶爾漏抓的台股 ETF 近月日線（如 2026-12-29 缺漏），
+    優先使用證交所官方 STOCK_DAY，並支援 FinMind TaiwanStockPrice 備援。
+    保留 Yahoo 當日盤中/收盤較新的列，僅補缺漏日與修正已收盤的舊交易日。
+    """
+    if df.empty:
+        return df
+    now_tw = datetime.now(TZ_TW)
+    cur_ym = now_tw.strftime("%Y%m01")
+    prev_ym = (now_tw.replace(day=1) - timedelta(days=1)).strftime("%Y%m01")
+    ref_close = float(df["Close"].iloc[-1])
+    patched_rows: dict[pd.Timestamp, dict[str, float]] = {}
+
+    # 1. 證交所官方 STOCK_DAY（免金鑰、近 2 個月）
+    for ym in (prev_ym, cur_ym):
+        try:
+            resp = requests.get(
+                f"https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY?response=json&date={ym}&stockNo={stock_no}",
+                headers=HTTP_HEADERS,
+                timeout=15,
+            )
+            if resp.status_code != 200:
+                continue
+            j = resp.json()
+            if j.get("stat") != "OK" or not j.get("data"):
+                continue
+            for r in j["data"]:
+                # [日期, 成交股數, 成交金額, 開盤價, 最高價, 最低價, 收盤價, 漲跌價差, 成交筆數]
+                dr = str(r[0]).strip()
+                parts = dr.split("/")
+                if len(parts) != 3 or not parts[0].isdigit():
+                    continue
+                ts = pd.Timestamp(f"{int(parts[0]) + 1911}-{parts[1].zfill(2)}-{parts[2].zfill(2)}")
+                o = parse_number(r[3])
+                h = parse_number(r[4])
+                lo = parse_number(r[5])
+                c = parse_number(r[6])
+                vol = parse_number(r[1])
+                if c is None or c <= 0:
+                    continue
+                # 防護：避免未還原分割比例造成跳空
+                if ref_close > 0 and not (0.5 <= c / ref_close <= 2.0):
+                    continue
+                patched_rows[ts] = {
+                    "Open": o if o is not None else c,
+                    "High": h if h is not None else c,
+                    "Low": lo if lo is not None else c,
+                    "Close": c,
+                    "Volume": vol if vol is not None else 0.0,
+                }
+        except Exception as exc:
+            print(f"[WARN] TWSE STOCK_DAY ({ym}) 補齊失敗：{exc}")
+
+    # 2. 若證交所無資料，備援 FinMind TaiwanStockPrice
+    if not patched_rows:
+        fm_token = os.environ.get("FINMIND_TOKEN", "").strip()
+        if fm_token:
+            try:
+                start_d = (now_tw - timedelta(days=45)).strftime("%Y-%m-%d")
+                resp = requests.get(
+                    "https://api.finmindtrade.com/api/v4/data",
+                    params={
+                        "dataset": "TaiwanStockPrice",
+                        "data_id": stock_no,
+                        "start_date": start_d,
+                        "token": fm_token,
+                    },
+                    headers=HTTP_HEADERS,
+                    timeout=15,
+                )
+                if resp.status_code == 200:
+                    for r in resp.json().get("data") or []:
+                        ts = pd.Timestamp(str(r.get("date")))
+                        c = parse_number(r.get("close"))
+                        if c is None or c <= 0:
+                            continue
+                        if ref_close > 0 and not (0.5 <= c / ref_close <= 2.0):
+                            continue
+                        patched_rows[ts] = {
+                            "Open": parse_number(r.get("open")) or c,
+                            "High": parse_number(r.get("max")) or c,
+                            "Low": parse_number(r.get("min")) or c,
+                            "Close": c,
+                            "Volume": parse_number(r.get("Trading_Volume")) or 0.0,
+                        }
+            except Exception as exc:
+                print(f"[WARN] FinMind TaiwanStockPrice 補齊失敗：{exc}")
+
+    if not patched_rows:
+        return df
+
+    added = 0
+    out = df.copy()
+    for ts, row_data in patched_rows.items():
+        if ts not in out.index:
+            out.loc[ts] = row_data
+            added += 1
+        else:
+            # 證交所官方收盤已出時，覆寫確保 OHLCV 與官方一致
+            out.loc[ts, ["Open", "High", "Low", "Close", "Volume"]] = [
+                row_data["Open"],
+                row_data["High"],
+                row_data["Low"],
+                row_data["Close"],
+                row_data["Volume"],
+            ]
+    out = out.sort_index()
+    if added > 0:
+        print(f"[INFO] 已從證交所/FinMind 補齊 {stock_no} 缺漏交易日：{added} 筆")
+    return out
+
+
 def main() -> None:
-    # 1. 抓取 00631L.TW 完整歷史（自 2014 上市起）
+    # 1. 抓取 00631L.TW 完整歷史（自 2014 上市起），並以證交所官方近兩月日線補齊缺漏交易日
     df = fetch_close_series(TARGET_SYMBOL, start="2014-10-01")
     if df.empty:
         raise RuntimeError(f"無法從 Yahoo Finance 取得 {TARGET_SYMBOL} 歷史資料")
 
     raw_close = df["Close"].copy()
-    df["AdjClose"] = heal_split_discontinuity(raw_close)
+    df["Close"] = heal_split_discontinuity(raw_close)
+    df = patch_etf_recent_bars_from_twse(df, "00631L")
+    df["AdjClose"] = heal_split_discontinuity(df["Close"])
     df["ma60"] = df["AdjClose"].rolling(60).mean()
     df["ma20"] = df["AdjClose"].rolling(20).mean()
 
     latest_row = df.iloc[-1]
     prev_row = df.iloc[-2] if len(df) >= 2 else latest_row
     latest_ts = df.index[-1]
+    prev_ts = df.index[-2] if len(df) >= 2 else latest_ts
     latest_date = latest_ts.strftime("%Y-%m-%d")
+    prev_date = prev_ts.strftime("%Y-%m-%d")
     latest_close = float(latest_row["AdjClose"])
     prev_close = float(prev_row["AdjClose"])
     daily_chg = latest_close - prev_close
@@ -2010,6 +2127,7 @@ def main() -> None:
         "quote": {
             "close": round(latest_close, 2),
             "prev_close": round(prev_close, 2),
+            "prev_date": prev_date,
             "change": round(daily_chg, 2),
             "change_pct": round(daily_chg_pct, 2),
             "open": round(float(latest_row["Open"]), 2) if "Open" in latest_row and not pd.isna(latest_row["Open"]) else None,
