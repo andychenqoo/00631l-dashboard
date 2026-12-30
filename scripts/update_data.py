@@ -1274,28 +1274,50 @@ def fetch_ndc_business_light() -> dict[str, Any] | None:
     except Exception as exc:
         diag.append(f"post_ls:{type(exc).__name__}")
 
-    # 2. 主計總處總體統計資料庫 (nstatdb.dgbas.gov.tw, funid=A120101010)
-    try:
-        now_roc = datetime.now(TZ_TW).year - 1911
-        ym_start = f"{now_roc - 1}01"
-        ym_end = f"{now_roc}12"
-        dgbas_url = (
-            f"https://nstatdb.dgbas.gov.tw/dgbasall/webMain.aspx?"
-            f"sys=220&ym={ym_start}&ymt={ym_end}&kind=21&type=1&funid=A120101010&cycle=1&outmode=12&utf=1"
-        )
-        resp = requests.get(dgbas_url, headers=HTTP_HEADERS, timeout=15)
-        if resp.status_code == 200 and len(resp.text) > 50:
-            # 嘗試 JSON 格式或 HTML/CSV
-            if resp.text.strip().startswith(("{", "[")):
+    # 2. 主計總處總體統計資料庫 (nstatdb.dgbas.gov.tw, funid=A120101010) — 測試 outmode=12 (JSON) / 8 (CSV) / 1 (HTML)
+    now_roc = datetime.now(TZ_TW).year - 1911
+    ym_start = f"{now_roc - 1}01"
+    ym_end = f"{now_roc}12"
+    for label, dgbas_url in [
+        (
+            "dgbas_m12",
+            f"https://nstatdb.dgbas.gov.tw/dgbasall/webMain.aspx?sys=220&ym={ym_start}&ymt={ym_end}&kind=21&type=1&funid=A120101010&cycle=1&outmode=12&utf=1",
+        ),
+        (
+            "dgbas_m8",
+            f"https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sys=220&ym={ym_start}&ymt={ym_end}&kind=21&type=1&funid=A120101010&cycle=1&outmode=8&utf=1",
+        ),
+        (
+            "dgbas_m1",
+            f"https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sys=220&funid=A120101010&outmode=1",
+        ),
+        (
+            "gov_6099",
+            "https://data.gov.tw/api/v2/rest/dataset/6099",
+        ),
+        (
+            "opendata_vip",
+            "https://opendata.vip/data/business_indicators",
+        ),
+    ]:
+        try:
+            resp = requests.get(dgbas_url, headers=HTTP_HEADERS, timeout=15)
+            ct = resp.headers.get("Content-Type", "")
+            body_preview = resp.text[:400].replace("\n", " ").replace("\r", " ")
+            print(f"[DIAG] {label}: HTTP {resp.status_code} | len={len(resp.text)} | ct={ct} | sample={body_preview}")
+            if resp.status_code == 200 and len(resp.text) > 50:
                 txt = resp.text
                 if "對策信號" in txt or "綜合判斷分數" in txt:
-                    m = re.findall(r"(\d{4})[年/\-](\d{1,2})[^0-9]{0,30}(\d{2})", txt)
+                    m = re.findall(r"(\d{3,4})[年/\-](\d{1,2})[^0-9]{0,40}(\d{2})", txt)
                     if m:
-                        yy, mm, sc_s = m[-1]
+                        yy_s, mm, sc_s = m[-1]
+                        yy = int(yy_s)
+                        if yy < 200:
+                            yy += 1911
                         sc = float(sc_s)
-                        if 9 <= sc <= 45:
+                        if 9 <= sc <= 45 and 2020 <= yy <= 2030:
                             return {
-                                "id": "DGBAS:A120101010",
+                                "id": f"DGBAS:{label}",
                                 "label": "國發會景氣燈號",
                                 "date": f"{yy}-{mm.zfill(2)}",
                                 "value": int(round(sc)),
@@ -1303,11 +1325,9 @@ def fetch_ndc_business_light() -> dict[str, Any] | None:
                                 "source": "主計總處",
                                 "regime": regime_ndc_score(sc),
                             }
-            diag.append(f"dgbas:未匹配(len={len(resp.text)})")
-        else:
-            diag.append(f"dgbas:HTTP {resp.status_code}")
-    except Exception as exc:
-        diag.append(f"dgbas:{type(exc).__name__}")
+            diag.append(f"{label}:HTTP {resp.status_code}/len={len(resp.text)}")
+        except Exception as exc:
+            diag.append(f"{label}:{type(exc).__name__}")
 
     # 3. data.gov.tw 資料集 6099 官方 XML
     xml_url = "https://www.ndc.gov.tw/LatestFile.aspx?n=9D32B61B1E56E558&sms=9D3CAFD318C60877&s=C367F13BF38C5711&type=xml"
