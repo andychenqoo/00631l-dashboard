@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30 20:02:59 (TST)",
+  "updated_at": "2026-12-30 22:21:52 (TST)",
   "data_date": "2026-12-30",
   "symbol": "00631L",
   "name": "元大台灣50正2",
@@ -1057,14 +1057,14 @@
     "usdtwd": {
       "symbol": "TWD=X",
       "date": "2026-12-30",
-      "close": 33.079,
+      "close": 33.077,
       "prev_close": 33.0607,
-      "change": 0.0183,
-      "change_pct": 0.06,
+      "change": 0.0163,
+      "change_pct": 0.05,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 32.75,
-      "ma60_dev_pct": 1.01,
+      "ma60_dev_pct": 1.0,
       "regime": {
         "key": "warn",
         "label": "台幣偏弱",
@@ -1075,14 +1075,14 @@
     "vix": {
       "symbol": "^VIX",
       "date": "2026-12-30",
-      "close": 15.67,
+      "close": 15.61,
       "prev_close": 15.55,
-      "change": 0.12,
-      "change_pct": 0.77,
+      "change": 0.06,
+      "change_pct": 0.39,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 20.4,
-      "ma60_dev_pct": -23.19,
+      "ma60_dev_pct": -23.48,
       "regime": {
         "key": "normal",
         "label": "正常偏低",
@@ -1134,9 +1134,9 @@
     "tsmc_adr_premium": {
       "symbol": "TSM vs 2330",
       "date": "2026-12-29",
-      "close": 4.21,
+      "close": 4.2,
       "adr_usd": 342.59,
-      "adr_twd": 2266.51,
+      "adr_twd": 2266.37,
       "tw_close": 2175.0,
       "change": -1.56,
       "change_pct": -1.56,
@@ -1205,14 +1205,14 @@
     "dxy": {
       "symbol": "DX-Y.NYB",
       "date": "2026-12-30",
-      "close": 106.92,
+      "close": 106.88,
       "prev_close": 106.81,
-      "change": 0.11,
-      "change_pct": 0.1,
+      "change": 0.07,
+      "change_pct": 0.06,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 103.67,
-      "ma60_dev_pct": 3.13,
+      "ma60_dev_pct": 3.09,
       "regime": {
         "key": "warn",
         "label": "美元偏強",
@@ -1222,15 +1222,15 @@
     },
     "tnx": {
       "symbol": "^TNX",
-      "date": "2026-12-29",
-      "close": 5.06,
-      "prev_close": 5.04,
-      "change": 0.03,
-      "change_pct": 0.56,
+      "date": "2026-12-30",
+      "close": 5.08,
+      "prev_close": 5.06,
+      "change": 0.01,
+      "change_pct": 0.24,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 5.02,
-      "ma60_dev_pct": 0.78,
+      "ma60_dev_pct": 1.1,
       "regime": {
         "key": "danger",
         "label": "高利率逆風",
@@ -1333,9 +1333,9 @@
     },
     "margin": {
       "symbol": "TWSE:MI_MARGN",
-      "date": "2026-12-29",
-      "close": 4185.23,
-      "change": 7.89,
+      "date": "2026-12-30",
+      "close": 4202.69,
+      "change": 17.46,
       "unit": "億元",
       "maintenance_ratio": null,
       "source": "證交所",
@@ -1343,14 +1343,14 @@
         "key": "normal",
         "label": "融資常態",
         "color": "#60a5fa",
-        "hint": "單日 +7.89 億"
+        "hint": "單日 +17.46 億"
       }
     },
     "cnn_fg": {
       "symbol": "CNN:FG",
       "date": "2026-12-30",
-      "close": 49.1,
-      "change": -0.1,
+      "close": 51.5,
+      "change": 2.3,
       "rating": "neutral",
       "source": "CNN Markets",
       "regime": {
@@ -1410,17 +1410,17 @@
     "copper_gold": {
       "symbol": "HG/GC*1000",
       "date": "2026-12-30",
-      "close": 1.552,
+      "close": 1.562,
       "ma60": 1.537,
-      "ma60_dev_pct": 0.96,
-      "hg_close": 5.506,
-      "gc_close": 3547.8,
+      "ma60_dev_pct": 1.57,
+      "hg_close": 5.552,
+      "gc_close": 3555.5,
       "unit": "",
       "regime": {
         "key": "normal",
         "label": "中性平衡",
         "color": "#60a5fa",
-        "hint": "較60日均 +1.0%"
+        "hint": "較60日均 +1.6%"
       }
     },
     "ndc_light": {
@@ -1590,14 +1590,14 @@
     "wti": {
       "symbol": "CL=F",
       "date": "2026-12-30",
-      "close": 76.67,
+      "close": 77.16,
       "prev_close": 78.93,
-      "change": -2.26,
-      "change_pct": -2.86,
-      "volume": 45059,
-      "vol_ratio_20d": 0.24,
-      "ma60": 88.27,
-      "ma60_dev_pct": -13.14,
+      "change": -1.77,
+      "change_pct": -2.24,
+      "volume": 67170,
+      "vol_ratio_20d": 0.36,
+      "ma60": 88.28,
+      "ma60_dev_pct": -12.59,
       "regime": {
         "key": "normal",
         "label": "常態區間",
@@ -1713,9 +1713,9 @@
     "anfci": {
       "id": "ANFCI",
       "label": "芝加哥金融條件指數",
-      "date": "2026-12-18",
-      "value": -0.44,
-      "prev_value": -0.45,
+      "date": "2026-12-25",
+      "value": -0.48,
+      "prev_value": -0.47,
       "unit": "",
       "source": "FRED",
       "regime": {
@@ -1817,21 +1817,7 @@
         "hint": "多 41.5% / 空 33.2%"
       }
     },
-    "nsf_watch": {
-      "id": "NSF:RSS7D",
-      "label": "國安基金動態（近 7 日重大授權/退場）",
-      "date": "2026-12-24",
-      "value": 1,
-      "headline": "批國安基金是石器時代產物陳冲自己變石器腦？忘了15年前親自宣布啟動護盤民",
-      "unit": "則",
-      "source": "Google News RSS",
-      "regime": {
-        "key": "bull",
-        "label": "重大授權/進場",
-        "color": "#10b981",
-        "hint": "批國安基金是石器時代產物陳冲自己變石器腦？忘了15年前親自宣布啟動護盤民"
-      }
-    }
+    "nsf_watch": null
   },
   "bull_bear": {
     "bull_count": 12,
