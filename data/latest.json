@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31 14:41:46 (TST)",
+  "updated_at": "2026-12-31 22:21:39 (TST)",
   "data_date": "2026-12-31",
   "symbol": "00631L",
   "name": "元大台灣50正2",
@@ -1023,11 +1023,11 @@
       "change": -240.64,
       "change_pct": -0.62,
       "volume": 0,
-      "vol_ratio_20d": 0.64,
+      "vol_ratio_20d": 0.78,
       "ma60": 42014.23,
       "ma60_dev_pct": -7.57,
-      "turnover_yi": 4750.19,
-      "turnover_date": "2026-12-30",
+      "turnover_yi": 5500.6,
+      "turnover_date": "2026-12-31",
       "shrink_drop": false,
       "regime": {
         "key": "normal",
@@ -1057,14 +1057,14 @@
     "usdtwd": {
       "symbol": "TWD=X",
       "date": "2026-12-31",
-      "close": 33.083,
+      "close": 33.098,
       "prev_close": 33.006,
-      "change": 0.077,
-      "change_pct": 0.23,
+      "change": 0.092,
+      "change_pct": 0.28,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 32.77,
-      "ma60_dev_pct": 0.95,
+      "ma60_dev_pct": 1.0,
       "regime": {
         "key": "warn",
         "label": "台幣偏弱",
@@ -1074,15 +1074,15 @@
     },
     "vix": {
       "symbol": "^VIX",
-      "date": "2026-12-30",
-      "close": 16.82,
-      "prev_close": 15.55,
-      "change": 1.27,
-      "change_pct": 8.17,
+      "date": "2026-12-31",
+      "close": 17.6,
+      "prev_close": 16.82,
+      "change": 0.78,
+      "change_pct": 4.64,
       "volume": 0,
       "vol_ratio_20d": null,
-      "ma60": 20.42,
-      "ma60_dev_pct": -17.63,
+      "ma60": 20.46,
+      "ma60_dev_pct": -13.98,
       "regime": {
         "key": "normal",
         "label": "正常偏低",
@@ -1134,9 +1134,9 @@
     "tsmc_adr_premium": {
       "symbol": "TSM vs 2330",
       "date": "2026-12-30",
-      "close": 5.06,
+      "close": 5.11,
       "adr_usd": 341.38,
-      "adr_twd": 2258.77,
+      "adr_twd": 2259.8,
       "tw_close": 2150.0,
       "change": -0.35,
       "change_pct": -0.35,
@@ -1205,14 +1205,14 @@
     "dxy": {
       "symbol": "DX-Y.NYB",
       "date": "2026-12-31",
-      "close": 107.03,
+      "close": 107.07,
       "prev_close": 107.0,
-      "change": 0.03,
-      "change_pct": 0.03,
+      "change": 0.07,
+      "change_pct": 0.07,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 103.76,
-      "ma60_dev_pct": 3.15,
+      "ma60_dev_pct": 3.19,
       "regime": {
         "key": "danger",
         "label": "強美元逆風",
@@ -1222,15 +1222,15 @@
     },
     "tnx": {
       "symbol": "^TNX",
-      "date": "2026-12-30",
-      "close": 5.06,
+      "date": "2026-12-31",
+      "close": 5.15,
       "prev_close": 5.06,
-      "change": -0.01,
-      "change_pct": -0.16,
+      "change": 0.09,
+      "change_pct": 1.82,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 5.02,
-      "ma60_dev_pct": 0.71,
+      "ma60_dev_pct": 2.58,
       "regime": {
         "key": "danger",
         "label": "高利率逆風",
@@ -1272,7 +1272,7 @@
     "taiex_shrink_drop": {
       "symbol": "TWII ShrinkDrop",
       "date": "2026-12-31",
-      "close": 0.64,
+      "close": 0.78,
       "change_pct": -0.62,
       "triggered": false,
       "unit": "x",
@@ -1285,8 +1285,8 @@
     },
     "tw_futures_oi": {
       "symbol": "TAIFEX:TX",
-      "date": "2026-12-30",
-      "close": -104552,
+      "date": "2026-12-31",
+      "close": -102910,
       "change": null,
       "change_pct": null,
       "unit": "口",
@@ -1300,16 +1300,16 @@
     },
     "tw_inst_spot": {
       "symbol": "TWSE:BFI82U",
-      "date": "2026-12-30",
-      "close": -80.76,
-      "foreign_net_b": -164.41,
+      "date": "2026-12-31",
+      "close": -199.35,
+      "foreign_net_b": -214.71,
       "unit": "億元",
       "source": "證交所",
       "regime": {
         "key": "danger",
         "label": "三大法人賣超",
         "color": "#ef4444",
-        "hint": "外資 -164.4 億"
+        "hint": "外資 -214.7 億"
       }
     },
     "tw_valuation": {
@@ -1333,9 +1333,9 @@
     },
     "margin": {
       "symbol": "TWSE:MI_MARGN",
-      "date": "2026-12-30",
-      "close": 4202.69,
-      "change": 17.46,
+      "date": "2026-12-31",
+      "close": 4218.81,
+      "change": 16.12,
       "unit": "億元",
       "maintenance_ratio": null,
       "source": "證交所",
@@ -1343,21 +1343,21 @@
         "key": "normal",
         "label": "融資常態",
         "color": "#60a5fa",
-        "hint": "單日 +17.46 億"
+        "hint": "單日 +16.12 億"
       }
     },
     "cnn_fg": {
       "symbol": "CNN:FG",
       "date": "2026-12-31",
-      "close": 44.4,
-      "change": -0.0,
-      "rating": "fear",
+      "close": 46.7,
+      "change": 2.3,
+      "rating": "neutral",
       "source": "CNN Markets",
       "regime": {
-        "key": "low",
-        "label": "恐慌",
-        "color": "#34d399",
-        "hint": "25~45"
+        "key": "normal",
+        "label": "中性",
+        "color": "#60a5fa",
+        "hint": "45~55"
       }
     }
   },
@@ -1410,17 +1410,17 @@
     "copper_gold": {
       "symbol": "HG/GC*1000",
       "date": "2026-12-31",
-      "close": 1.765,
-      "ma60": 1.54,
-      "ma60_dev_pct": 14.62,
-      "hg_close": 6.313,
-      "gc_close": 3576.1,
+      "close": 1.676,
+      "ma60": 1.539,
+      "ma60_dev_pct": 8.89,
+      "hg_close": 6.004,
+      "gc_close": 3583.6,
       "unit": "",
       "regime": {
         "key": "bull",
         "label": "景氣偏好擴張",
         "color": "#10b981",
-        "hint": "較60日均 +14.6%"
+        "hint": "較60日均 +8.9%"
       }
     },
     "ndc_light": {
@@ -1440,9 +1440,9 @@
     "us_icsa": {
       "id": "ICSA",
       "label": "首次請領失業救濟金",
-      "date": "2026-12-19",
-      "value": 181.0,
-      "prev_value": 181.0,
+      "date": "2026-12-26",
+      "value": 188.0,
+      "prev_value": 182.0,
       "unit": "千人",
       "source": "FRED",
       "regime": {
@@ -1590,14 +1590,14 @@
     "wti": {
       "symbol": "CL=F",
       "date": "2026-12-31",
-      "close": 79.39,
+      "close": 80.39,
       "prev_close": 76.36,
-      "change": 3.03,
-      "change_pct": 3.97,
+      "change": 4.03,
+      "change_pct": 5.28,
       "volume": 0,
       "vol_ratio_20d": null,
-      "ma60": 88.1,
-      "ma60_dev_pct": -9.88,
+      "ma60": 88.11,
+      "ma60_dev_pct": -8.77,
       "regime": {
         "key": "normal",
         "label": "常態區間",
@@ -1834,11 +1834,11 @@
     }
   },
   "bull_bear": {
-    "bull_count": 13,
+    "bull_count": 12,
     "bear_count": 11,
-    "neutral_count": 5,
+    "neutral_count": 6,
     "total_count": 29,
-    "bull_pct": 54.2,
+    "bull_pct": 52.2,
     "verdict": "有利多方",
     "verdict_color": "#ef4444",
     "items": [
@@ -1905,7 +1905,7 @@
       {
         "key": "cnn_fg",
         "label": "CNN 恐慌貪婪",
-        "bias": "bull"
+        "bias": "neutral"
       },
       {
         "key": "real_gdp",
