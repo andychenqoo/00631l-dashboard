@@ -1,23 +1,23 @@
 {
-  "updated_at": "2026-12-31 11:40:10 (TST)",
+  "updated_at": "2026-12-31 12:43:24 (TST)",
   "data_date": "2026-12-31",
   "symbol": "00631L",
   "name": "元大台灣50正2",
   "is_seeded_sample": false,
   "quote": {
-    "close": 24.4,
+    "close": 24.49,
     "prev_close": 24.69,
     "prev_date": "2026-12-30",
-    "change": -0.29,
-    "change_pct": -1.17,
+    "change": -0.2,
+    "change_pct": -0.81,
     "open": 23.77,
-    "high": 24.52,
+    "high": 24.55,
     "low": 23.75,
-    "volume_lots": 175268,
-    "ma20": 24.05,
-    "ma20_dev_pct": 1.45,
+    "volume_lots": 202205,
+    "ma20": 24.06,
+    "ma20_dev_pct": 1.8,
     "ma60": 29.41,
-    "ma60_dev_pct": -17.03
+    "ma60_dev_pct": -16.73
   },
   "regression": {
     "mode": "ai_era",
@@ -27,8 +27,8 @@
     "actual_start_date": "2022-11-30",
     "x_current": 1492,
     "sample_count": 989,
-    "intercept": 1.4083719,
-    "slope": 0.00135545,
+    "intercept": 1.40836445,
+    "slope": 0.00135546,
     "daily_growth_factor": 1.001356,
     "annualized_growth_pct": 64.06,
     "r_squared": 0.8723,
@@ -40,11 +40,11 @@
       "lower2": 22.07
     },
     "distances_pct": {
-      "upper2": -43.6,
-      "upper1": -33.26,
-      "trend": -21.04,
-      "lower1": -6.55,
-      "lower2": 10.56
+      "upper2": -43.39,
+      "upper1": -33.01,
+      "trend": -20.74,
+      "lower1": -6.2,
+      "lower2": 10.97
     },
     "zone": {
       "key": "low",
@@ -56,14 +56,14 @@
     "recent_days": [
       {
         "date": "2026-12-31",
-        "close": 24.4,
+        "close": 24.49,
         "trend": 30.9,
         "upper1": 36.56,
         "upper2": 43.26,
         "lower1": 26.11,
         "lower2": 22.07,
         "ma60": 29.41,
-        "volume_lots": 175268
+        "volume_lots": 202205
       },
       {
         "date": "2026-12-30",
@@ -79,7 +79,7 @@
       {
         "date": "2026-12-29",
         "close": 24.34,
-        "trend": 30.81,
+        "trend": 30.82,
         "upper1": 36.46,
         "upper2": 43.14,
         "lower1": 26.04,
@@ -149,7 +149,7 @@
         "upper1": 35.92,
         "upper2": 42.5,
         "lower1": 25.66,
-        "lower2": 21.68,
+        "lower2": 21.69,
         "ma60": 31.45,
         "volume_lots": 628179
       },
@@ -158,7 +158,7 @@
         "close": 23.74,
         "trend": 30.32,
         "upper1": 35.87,
-        "upper2": 42.44,
+        "upper2": 42.45,
         "lower1": 25.62,
         "lower2": 21.66,
         "ma60": 31.69,
@@ -279,14 +279,14 @@
   "recent_days": [
     {
       "date": "2026-12-31",
-      "close": 24.4,
+      "close": 24.49,
       "trend": 30.9,
       "upper1": 36.56,
       "upper2": 43.26,
       "lower1": 26.11,
       "lower2": 22.07,
       "ma60": 29.41,
-      "volume_lots": 175268
+      "volume_lots": 202205
     },
     {
       "date": "2026-12-30",
@@ -302,7 +302,7 @@
     {
       "date": "2026-12-29",
       "close": 24.34,
-      "trend": 30.81,
+      "trend": 30.82,
       "upper1": 36.46,
       "upper2": 43.14,
       "lower1": 26.04,
@@ -372,7 +372,7 @@
       "upper1": 35.92,
       "upper2": 42.5,
       "lower1": 25.66,
-      "lower2": 21.68,
+      "lower2": 21.69,
       "ma60": 31.45,
       "volume_lots": 628179
     },
@@ -381,7 +381,7 @@
       "close": 23.74,
       "trend": 30.32,
       "upper1": 35.87,
-      "upper2": 42.44,
+      "upper2": 42.45,
       "lower1": 25.62,
       "lower2": 21.66,
       "ma60": 31.69,
@@ -507,8 +507,8 @@
       "actual_start_date": "2022-11-30",
       "x_current": 1492,
       "sample_count": 989,
-      "intercept": 1.4083719,
-      "slope": 0.00135545,
+      "intercept": 1.40836445,
+      "slope": 0.00135546,
       "daily_growth_factor": 1.001356,
       "annualized_growth_pct": 64.06,
       "r_squared": 0.8723,
@@ -520,11 +520,11 @@
         "lower2": 22.07
       },
       "distances_pct": {
-        "upper2": -43.6,
-        "upper1": -33.26,
-        "trend": -21.04,
-        "lower1": -6.55,
-        "lower2": 10.56
+        "upper2": -43.39,
+        "upper1": -33.01,
+        "trend": -20.74,
+        "lower1": -6.2,
+        "lower2": 10.97
       },
       "zone": {
         "key": "low",
@@ -536,14 +536,14 @@
       "recent_days": [
         {
           "date": "2026-12-31",
-          "close": 24.4,
+          "close": 24.49,
           "trend": 30.9,
           "upper1": 36.56,
           "upper2": 43.26,
           "lower1": 26.11,
           "lower2": 22.07,
           "ma60": 29.41,
-          "volume_lots": 175268
+          "volume_lots": 202205
         },
         {
           "date": "2026-12-30",
@@ -559,7 +559,7 @@
         {
           "date": "2026-12-29",
           "close": 24.34,
-          "trend": 30.81,
+          "trend": 30.82,
           "upper1": 36.46,
           "upper2": 43.14,
           "lower1": 26.04,
@@ -629,7 +629,7 @@
           "upper1": 35.92,
           "upper2": 42.5,
           "lower1": 25.66,
-          "lower2": 21.68,
+          "lower2": 21.69,
           "ma60": 31.45,
           "volume_lots": 628179
         },
@@ -638,7 +638,7 @@
           "close": 23.74,
           "trend": 30.32,
           "upper1": 35.87,
-          "upper2": 42.44,
+          "upper2": 42.45,
           "lower1": 25.62,
           "lower2": 21.66,
           "ma60": 31.69,
@@ -764,8 +764,8 @@
       "actual_start_date": "2017-01-03",
       "x_current": 3652,
       "sample_count": 2431,
-      "intercept": -0.0004116,
-      "slope": 0.0008466,
+      "intercept": -0.00041462,
+      "slope": 0.00084661,
       "daily_growth_factor": 1.000847,
       "annualized_growth_pct": 36.24,
       "r_squared": 0.9148,
@@ -777,11 +777,11 @@
         "lower2": 15.72
       },
       "distances_pct": {
-        "upper2": -20.8,
-        "upper1": -6.3,
-        "trend": 10.86,
-        "lower1": 31.18,
-        "lower2": 55.22
+        "upper2": -20.51,
+        "upper1": -5.95,
+        "trend": 11.27,
+        "lower1": 31.67,
+        "lower2": 55.79
       },
       "zone": {
         "key": "fair",
@@ -793,14 +793,14 @@
       "recent_days": [
         {
           "date": "2026-12-31",
-          "close": 24.4,
+          "close": 24.49,
           "trend": 22.01,
           "upper1": 26.04,
           "upper2": 30.81,
           "lower1": 18.6,
           "lower2": 15.72,
           "ma60": 29.41,
-          "volume_lots": 175268
+          "volume_lots": 202205
         },
         {
           "date": "2026-12-30",
@@ -1018,14 +1018,14 @@
     "taiex": {
       "symbol": "^TWII",
       "date": "2026-12-31",
-      "close": 38922.24,
+      "close": 39019.66,
       "prev_close": 39075.91,
-      "change": -153.67,
-      "change_pct": -0.39,
+      "change": -56.25,
+      "change_pct": -0.14,
       "volume": 0,
       "vol_ratio_20d": 0.64,
-      "ma60": 42015.68,
-      "ma60_dev_pct": -7.36,
+      "ma60": 42017.31,
+      "ma60_dev_pct": -7.13,
       "turnover_yi": 4750.19,
       "turnover_date": "2026-12-30",
       "shrink_drop": false,
@@ -1039,14 +1039,14 @@
     "tsmc": {
       "symbol": "2330.TW",
       "date": "2026-12-31",
-      "close": 2160.0,
+      "close": 2165.0,
       "prev_close": 2175.0,
-      "change": -15.0,
-      "change_pct": -0.69,
-      "volume": 8122220,
-      "vol_ratio_20d": 0.3,
-      "ma60": 2250.04,
-      "ma60_dev_pct": -4.0,
+      "change": -10.0,
+      "change_pct": -0.46,
+      "volume": 9234458,
+      "vol_ratio_20d": 0.34,
+      "ma60": 2250.12,
+      "ma60_dev_pct": -3.78,
       "regime": {
         "key": "normal",
         "label": "中性健康",
@@ -1057,14 +1057,14 @@
     "usdtwd": {
       "symbol": "TWD=X",
       "date": "2026-12-31",
-      "close": 33.064,
+      "close": 33.067,
       "prev_close": 33.006,
-      "change": 0.058,
+      "change": 0.061,
       "change_pct": 0.18,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 32.77,
-      "ma60_dev_pct": 0.9,
+      "ma60_dev_pct": 0.91,
       "regime": {
         "key": "warn",
         "label": "台幣偏弱",
@@ -1093,7 +1093,7 @@
     "etf_ma60_dev": {
       "symbol": "00631L 60MA",
       "date": "2026-12-31",
-      "close": -17.03,
+      "close": -16.73,
       "ma60": 29.41,
       "unit": "%",
       "regime": {
@@ -1106,10 +1106,10 @@
     "ma200_dev": {
       "symbol": "200MA",
       "date": "2026-12-31",
-      "close": -22.97,
+      "close": -22.69,
       "etf_ma200": 31.68,
-      "taiex_ma200": 42348.0,
-      "taiex_ma200_dev_pct": -8.09,
+      "taiex_ma200": 42349.0,
+      "taiex_ma200_dev_pct": -7.86,
       "unit": "%",
       "regime": {
         "key": "extreme_low",
@@ -1121,8 +1121,8 @@
     "etf_vol_ratio": {
       "symbol": "00631L Vol/MA20",
       "date": "2026-12-31",
-      "close": 0.37,
-      "volume_lots": 175268,
+      "close": 0.43,
+      "volume_lots": 202205,
       "unit": "x",
       "regime": {
         "key": "low",
@@ -1134,10 +1134,10 @@
     "tsmc_adr_premium": {
       "symbol": "TSM vs 2330",
       "date": "2026-12-30",
-      "close": 4.51,
+      "close": 4.28,
       "adr_usd": 341.38,
-      "adr_twd": 2257.48,
-      "tw_close": 2160.0,
+      "adr_twd": 2257.68,
+      "tw_close": 2165.0,
       "change": -0.35,
       "change_pct": -0.35,
       "unit": "%",
@@ -1205,14 +1205,14 @@
     "dxy": {
       "symbol": "DX-Y.NYB",
       "date": "2026-12-30",
-      "close": 106.97,
+      "close": 107.0,
       "prev_close": 106.81,
-      "change": 0.16,
-      "change_pct": 0.15,
+      "change": 0.19,
+      "change_pct": 0.18,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 103.67,
-      "ma60_dev_pct": 3.18,
+      "ma60_dev_pct": 3.21,
       "regime": {
         "key": "warn",
         "label": "美元偏強",
@@ -1241,11 +1241,11 @@
     "taiex_kd": {
       "symbol": "^TWII KD(9,3,3)",
       "date": "2026-12-31",
-      "close": 71.98,
-      "daily_k": 71.98,
-      "daily_d": 68.2,
-      "monthly_k": 62.47,
-      "monthly_d": 76.48,
+      "close": 73.33,
+      "daily_k": 73.33,
+      "daily_d": 68.65,
+      "monthly_k": 62.65,
+      "monthly_d": 76.54,
       "regime": {
         "key": "normal",
         "label": "中性區間",
@@ -1256,24 +1256,24 @@
     "taiex_ma5y_10y": {
       "symbol": "^TWII 5Y/10Y",
       "date": "2026-12-31",
-      "close": 64.83,
+      "close": 65.24,
       "ma5y": 23614.0,
       "ma10y": 17930.0,
-      "dist_5y_pct": 64.83,
-      "dist_10y_pct": 117.08,
+      "dist_5y_pct": 65.24,
+      "dist_10y_pct": 117.62,
       "unit": "%",
       "regime": {
         "key": "high",
         "label": "大幅高於五年線",
         "color": "#f59e0b",
-        "hint": "距五年線 +64.8%"
+        "hint": "距五年線 +65.2%"
       }
     },
     "taiex_shrink_drop": {
       "symbol": "TWII ShrinkDrop",
       "date": "2026-12-31",
       "close": 0.64,
-      "change_pct": -0.39,
+      "change_pct": -0.14,
       "triggered": false,
       "unit": "x",
       "regime": {
@@ -1410,17 +1410,17 @@
     "copper_gold": {
       "symbol": "HG/GC*1000",
       "date": "2026-12-30",
-      "close": 1.704,
-      "ma60": 1.54,
-      "ma60_dev_pct": 10.66,
-      "hg_close": 6.101,
-      "gc_close": 3580.3,
+      "close": 1.786,
+      "ma60": 1.541,
+      "ma60_dev_pct": 15.91,
+      "hg_close": 6.41,
+      "gc_close": 3587.8,
       "unit": "",
       "regime": {
         "key": "bull",
         "label": "景氣偏好擴張",
         "color": "#10b981",
-        "hint": "較60日均 +10.7%"
+        "hint": "較60日均 +15.9%"
       }
     },
     "ndc_light": {
@@ -1590,14 +1590,14 @@
     "wti": {
       "symbol": "CL=F",
       "date": "2026-12-30",
-      "close": 78.88,
+      "close": 79.18,
       "prev_close": 78.93,
-      "change": -0.05,
-      "change_pct": -0.06,
+      "change": 0.25,
+      "change_pct": 0.32,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 88.31,
-      "ma60_dev_pct": -10.68,
+      "ma60_dev_pct": -10.34,
       "regime": {
         "key": "normal",
         "label": "常態區間",
@@ -1820,32 +1820,32 @@
     "nsf_watch": {
       "id": "NSF:RSS7D",
       "label": "國安基金動態（近 7 日重大授權/退場）",
-      "date": "2026-12-24",
-      "value": 1,
-      "headline": "批國安基金是石器時代產物陳冲自己變石器腦？忘了15年前親自宣布啟動護盤民",
-      "unit": "則",
+      "date": "2026-12-31",
+      "value": 0,
+      "headline": "近 7 日無重大授權或退場公告",
+      "unit": "",
       "source": "Google News RSS",
       "regime": {
-        "key": "bull",
-        "label": "重大授權/進場",
-        "color": "#10b981",
-        "hint": "批國安基金是石器時代產物陳冲自己變石器腦？忘了15年前親自宣布啟動護盤民"
+        "key": "normal",
+        "label": "近7日無動態",
+        "color": "#60a5fa",
+        "hint": "僅偵測重大授權 / 退場"
       }
     }
   },
   "bull_bear": {
     "bull_count": 13,
-    "bear_count": 11,
-    "neutral_count": 5,
+    "bear_count": 10,
+    "neutral_count": 6,
     "total_count": 29,
-    "bull_pct": 54.2,
-    "verdict": "有利多方",
+    "bull_pct": 56.5,
+    "verdict": "明顯有利多方",
     "verdict_color": "#ef4444",
     "items": [
       {
         "key": "taiex",
         "label": "加權指數",
-        "bias": "bear"
+        "bias": "neutral"
       },
       {
         "key": "usdtwd",
