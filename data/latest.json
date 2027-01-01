@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-01 10:18:48 (TST)",
+  "updated_at": "2027-01-01 10:42:04 (TST)",
   "data_date": "2026-12-31",
   "symbol": "00631L",
   "name": "元大台灣50正2",
@@ -1017,15 +1017,15 @@
   "indicators": {
     "taiex": {
       "symbol": "^TWII",
-      "date": "2026-12-30",
-      "close": 39075.91,
-      "prev_close": 38774.44,
-      "change": 301.47,
-      "change_pct": 0.78,
-      "volume": 2521800,
+      "date": "2026-12-31",
+      "close": 38835.27,
+      "prev_close": 39075.91,
+      "change": -240.64,
+      "change_pct": -0.62,
+      "volume": 3564400,
       "vol_ratio_20d": 0.78,
-      "ma60": 42174.91,
-      "ma60_dev_pct": -7.35,
+      "ma60": 42014.23,
+      "ma60_dev_pct": -7.57,
       "turnover_yi": 5500.6,
       "turnover_date": "2026-12-31",
       "shrink_drop": false,
@@ -1108,8 +1108,8 @@
       "date": "2026-12-31",
       "close": -23.54,
       "etf_ma200": 31.68,
-      "taiex_ma200": 42324.0,
-      "taiex_ma200_dev_pct": -7.68,
+      "taiex_ma200": 42348.0,
+      "taiex_ma200_dev_pct": -8.29,
       "unit": "%",
       "regime": {
         "key": "extreme_low",
@@ -1133,19 +1133,19 @@
     },
     "tsmc_adr_premium": {
       "symbol": "TSM vs 2330",
-      "date": "2026-12-30",
-      "close": 5.01,
-      "adr_usd": 341.38,
-      "adr_twd": 2257.67,
+      "date": "2026-12-31",
+      "close": 4.3,
+      "adr_usd": 339.09,
+      "adr_twd": 2242.52,
       "tw_close": 2150.0,
-      "change": -0.35,
-      "change_pct": -0.35,
+      "change": -0.67,
+      "change_pct": -0.67,
       "unit": "%",
       "regime": {
-        "key": "high",
-        "label": "正常強勢",
+        "key": "normal",
+        "label": "溫和溢價",
         "color": "#60a5fa",
-        "hint": "5%~15% 資金偏好"
+        "hint": "0%~5% 常態"
       }
     },
     "sox": {
@@ -1186,15 +1186,15 @@
     },
     "nvda": {
       "symbol": "NVDA",
-      "date": "2026-12-30",
-      "close": 136.67,
-      "prev_close": 140.11,
-      "change": -3.44,
-      "change_pct": -2.46,
-      "volume": 158010000,
-      "vol_ratio_20d": 0.62,
-      "ma60": 172.99,
-      "ma60_dev_pct": -21.0,
+      "date": "2026-12-31",
+      "close": 134.85,
+      "prev_close": 136.67,
+      "change": -1.82,
+      "change_pct": -1.33,
+      "volume": 140789800,
+      "vol_ratio_20d": 0.56,
+      "ma60": 171.26,
+      "ma60_dev_pct": -21.26,
       "regime": {
         "key": "extreme_low",
         "label": "弱勢超跌",
@@ -1240,12 +1240,12 @@
     },
     "taiex_kd": {
       "symbol": "^TWII KD(9,3,3)",
-      "date": "2026-12-30",
-      "close": 72.46,
-      "daily_k": 72.46,
-      "daily_d": 66.31,
-      "monthly_k": 62.75,
-      "monthly_d": 76.58,
+      "date": "2026-12-31",
+      "close": 70.78,
+      "daily_k": 70.78,
+      "daily_d": 67.8,
+      "monthly_k": 62.31,
+      "monthly_d": 76.43,
       "regime": {
         "key": "normal",
         "label": "中性區間",
@@ -1255,25 +1255,25 @@
     },
     "taiex_ma5y_10y": {
       "symbol": "^TWII 5Y/10Y",
-      "date": "2026-12-30",
-      "close": 65.6,
-      "ma5y": 23597.0,
-      "ma10y": 17918.0,
-      "dist_5y_pct": 65.6,
-      "dist_10y_pct": 118.08,
+      "date": "2026-12-31",
+      "close": 64.46,
+      "ma5y": 23614.0,
+      "ma10y": 17930.0,
+      "dist_5y_pct": 64.46,
+      "dist_10y_pct": 116.6,
       "unit": "%",
       "regime": {
         "key": "high",
         "label": "大幅高於五年線",
         "color": "#f59e0b",
-        "hint": "距五年線 +65.6%"
+        "hint": "距五年線 +64.5%"
       }
     },
     "taiex_shrink_drop": {
       "symbol": "TWII ShrinkDrop",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "close": 0.78,
-      "change_pct": 0.78,
+      "change_pct": -0.62,
       "triggered": false,
       "unit": "x",
       "regime": {
@@ -1834,18 +1834,18 @@
     }
   },
   "bull_bear": {
-    "bull_count": 14,
-    "bear_count": 9,
+    "bull_count": 13,
+    "bear_count": 10,
     "neutral_count": 6,
     "total_count": 29,
-    "bull_pct": 60.9,
+    "bull_pct": 56.5,
     "verdict": "明顯有利多方",
     "verdict_color": "#ef4444",
     "items": [
       {
         "key": "taiex",
         "label": "加權指數",
-        "bias": "bull"
+        "bias": "bear"
       },
       {
         "key": "usdtwd",
