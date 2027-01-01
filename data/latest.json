@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-01 12:48:04 (TST)",
+  "updated_at": "2027-01-01 13:46:54 (TST)",
   "data_date": "2026-12-31",
   "symbol": "00631L",
   "name": "元大台灣50正2",
@@ -1173,8 +1173,8 @@
       "prev_close": 27555.18,
       "change": -290.82,
       "change_pct": -1.06,
-      "volume": 1052304000,
-      "vol_ratio_20d": 0.12,
+      "volume": 6931840000,
+      "vol_ratio_20d": 0.77,
       "ma60": 27952.55,
       "ma60_dev_pct": -2.46,
       "regime": {
@@ -1205,14 +1205,14 @@
     "dxy": {
       "symbol": "DX-Y.NYB",
       "date": "2026-12-31",
-      "close": 107.45,
+      "close": 107.44,
       "prev_close": 107.0,
-      "change": 0.45,
-      "change_pct": 0.42,
+      "change": 0.44,
+      "change_pct": 0.41,
       "volume": 0,
       "vol_ratio_20d": null,
       "ma60": 103.76,
-      "ma60_dev_pct": 3.55,
+      "ma60_dev_pct": 3.54,
       "regime": {
         "key": "danger",
         "label": "強美元逆風",
@@ -1348,9 +1348,9 @@
     },
     "cnn_fg": {
       "symbol": "CNN:FG",
-      "date": "2026-12-31",
-      "close": 40.8,
-      "change": -3.6,
+      "date": "2027-01-01",
+      "close": 40.7,
+      "change": -0.1,
       "rating": "fear",
       "source": "CNN Markets",
       "regime": {
@@ -1410,17 +1410,17 @@
     "copper_gold": {
       "symbol": "HG/GC*1000",
       "date": "2026-12-31",
-      "close": 1.679,
+      "close": 1.663,
       "ma60": 1.539,
-      "ma60_dev_pct": 9.12,
-      "hg_close": 6.026,
-      "gc_close": 3588.9,
+      "ma60_dev_pct": 8.09,
+      "hg_close": 5.982,
+      "gc_close": 3596.7,
       "unit": "",
       "regime": {
         "key": "bull",
         "label": "景氣偏好擴張",
         "color": "#10b981",
-        "hint": "較60日均 +9.1%"
+        "hint": "較60日均 +8.1%"
       }
     },
     "ndc_light": {
@@ -1590,14 +1590,14 @@
     "wti": {
       "symbol": "CL=F",
       "date": "2026-12-31",
-      "close": 80.64,
+      "close": 80.87,
       "prev_close": 76.36,
-      "change": 4.28,
-      "change_pct": 5.61,
-      "volume": 0,
-      "vol_ratio_20d": null,
+      "change": 4.51,
+      "change_pct": 5.91,
+      "volume": 175447,
+      "vol_ratio_20d": 0.97,
       "ma60": 88.12,
-      "ma60_dev_pct": -8.49,
+      "ma60_dev_pct": -8.23,
       "regime": {
         "key": "normal",
         "label": "常態區間",
